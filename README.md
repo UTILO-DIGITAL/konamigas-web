@@ -1,5 +1,3 @@
-# konamigas-web
+# app.konamigas.com
 
-Sirve **app.konamigas.com** (GitHub Pages): la plataforma de Konamigas sobre Supabase.
-
-No se toca a mano: lo llena la acción «Publicar» de UTILO-DIGITAL/utilo-apps (T0841).
+Lo llena la acción «Publicar» de UTILO-DIGITAL/utilo-apps (konamigas/plataforma, T0841). No se toca a mano.
