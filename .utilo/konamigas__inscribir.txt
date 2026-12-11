@@ -1,0 +1,16 @@
+# https://app.konamigas.com/inscripciones/
+.nojekyll
+CNAME
+README.md
+inscripciones/index.html
+inscripciones/versiones.json
+konamigas/icono-180.png
+konamigas/icono-192.png
+konamigas/inscribir/compartir.png
+konamigas/inscribir/index.html
+konamigas/inscribir/inscripciones.css
+konamigas/inscribir/inscripciones.js
+konamigas/inscribir/montaje.js
+konamigas/inscribir/textos.js
+konamigas/inscribir/versiones.json
+konamigas/marca.css
