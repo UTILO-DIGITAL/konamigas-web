@@ -1,3 +1,3 @@
 # app.konamigas.com
 
-Lo llena la acción «Publicar» de UTILO-DIGITAL/utilo-apps (konamigas/plataforma, T0841). No se toca a mano.
+Lo llena la acción «Publicar» de UTILO-DIGITAL/utilo-apps (T0841, T0342): cada proyecto, con su lista en .utilo/. No se toca a mano.
