@@ -25,9 +25,12 @@ konamigas/secciones/finanzas.js
 konamigas/secciones/gestion5.js
 konamigas/secciones/hoy.js
 konamigas/secciones/ligas.js
+konamigas/secciones/miarea.js
+konamigas/secciones/miequipo.js
 konamigas/secciones/mificha.js
 konamigas/secciones/tablero.js
 konamigas/secciones/temporada.js
+konamigas/secciones/verarea.js
 nucleo/acceso-supabase.js
 nucleo/buscar.js
 nucleo/elegir.js
