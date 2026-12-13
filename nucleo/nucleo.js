@@ -188,7 +188,10 @@
   function pantalla(html) { document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>'; }
   function cargando(msg) { pantalla('<div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>' + texto(msg || 'Cargando…') + '</p></div>'); }
   function falloPantalla(msg) {
-    pantalla('<div class="kz-caja"><p>' + texto(msg) + '</p><button type="button" class="u-btn" onclick="location.reload()">Volver a intentarlo</button></div>');
+    // T0948: sin onclick en línea (la CSP de la página no lo deja).
+    pantalla('<div class="kz-caja"><p>' + texto(msg) + '</p><button type="button" class="u-btn" data-n-recargar>Volver a intentarlo</button></div>');
+    var r = document.querySelector('[data-n-recargar]');
+    if (r) r.addEventListener('click', function () { location.reload(); });
   }
 
   /** Entrar con Google: el motor dice el nombre del negocio y si tiene sesión larga (T0209); después, «entrar». */
@@ -957,6 +960,7 @@
       // T0273: el nombre con el que se apunta lo que hace (HISTORIAL…), como en el motor: «Javi Canela como Ana».
       autor: cred.como ? cred.como.persona + ' como ' + cred.persona : cred.persona,
       personaId: cred.persona_id || '', // T0387
+      version: cred.version || '', // T0865: la versión publicada (Pedir a Utilo la manda con cada petición)
       roles: cred.roles || [], // T0417
       // T0689: quien administra y las personas con perfil ([{ persona, correo, admin }]), si una sección que ve usa MIAS; si no, [].
       equipo: cred.equipo || [],
@@ -1057,7 +1061,8 @@
   /** Perfil del marco, mientras el cliente no tenga la sección PERFIL: quién eres, tu perfil, las de dentro de Perfil y cerrar sesión. */
   function htmlPerfil() {
     var ves = menu().filter(function (s) { return s.id !== 'PERFIL'; }).map(function (s) { return s.titulo; }).join(', ');
-    var dentro = todas().filter(function (s) { return s.enPerfil; });
+    // T0865: una de dentro que pinta su bloque («perfil», Pedir a Utilo de Konamigas) ya lleva ahí su enlace: sin botón.
+    var dentro = todas().filter(function (s) { return s.enPerfil && !s.perfil; });
     return '<div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
       '<span>' + texto(cred.admin ? (cred.perfil ? cred.perfil + ' · administras el negocio' : 'Administras el negocio') : cred.perfil) + '</span></div>' +
       (todas().some(function (s) { return s.perfil; }) ? '<div class="n-perfil-secc" id="n-perfil-secc"></div>' : '') + // T0823

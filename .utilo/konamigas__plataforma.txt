@@ -31,6 +31,7 @@ konamigas/secciones/miequipo.js
 konamigas/secciones/mificha.js
 konamigas/secciones/tablero.js
 konamigas/secciones/temporada.js
+konamigas/secciones/verarea.js
 manifest.webmanifest
 nucleo/acceso-supabase.js
 nucleo/buscar.js
