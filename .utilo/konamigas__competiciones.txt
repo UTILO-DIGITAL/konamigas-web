@@ -12,6 +12,7 @@ estilos/nucleo.css
 kanban4/tablas.js
 konamigas/competiciones/index.html
 konamigas/competiciones/montaje.js
+konamigas/competiciones/publica.css
 konamigas/competiciones/versiones.json
 konamigas/icono-180.png
 konamigas/icono-192.png
