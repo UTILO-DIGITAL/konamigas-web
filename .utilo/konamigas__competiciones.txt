@@ -53,6 +53,7 @@ nucleo/secciones/listado/07-filtros.js
 nucleo/secciones/listado/08-valores.js
 nucleo/secciones/listado/09-rapidas.js
 nucleo/secciones/listado/10-resumen.js
+nucleo/secciones/listado/10b-historial.js
 nucleo/secciones/listado/11-codigos.js
 nucleo/secciones/listado/12-abrir.js
 nucleo/secciones/listado/13-pintar.js
