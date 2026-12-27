@@ -35,6 +35,7 @@ konamigas/secciones/verarea.js
 manifest.webmanifest
 nucleo/acceso-supabase.js
 nucleo/buscar.js
+nucleo/diseno.js
 nucleo/elegir.js
 nucleo/nucleo.js
 nucleo/publica-supabase.js
