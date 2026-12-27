@@ -39,17 +39,22 @@
    * …», botones: [{ titulo, poner: { COLUMNA: valor }, hecho }], ver, filas: [una, varias] }. T0774: «filas» nombra la línea
    * plegable que las junta («3 ferias por decidir»). «dias» es el de las condiciones con «dias»; {dias} en la
    * etiqueta, los que faltan hasta «fecha». Sin tabla, no va.
+   * T0808 · Con «vista» (la ruta de un JS de web/, como en ACCIONES), cada fila la pinta ella: NUCLEO_VISTAS.<nombre>.fila(f,
+   * contexto) da su HTML y .clic(boton, f, contexto) atiende sus botones; salen de la más nueva a la más vieja por «fecha».
+   * «tablas»: [{ tabla }] lo demás que lee; «api», sus funciones de la base; «abierta»: true, abierta también en el móvil.
    */
   function arribaDe(x) {
     return lista(x).filter(function (a) { return a && typeof a === 'object' && a.tabla; }).map(function (a) {
       return { tabla: a.tabla, seccion: a.seccion || '', clave: a.clave || 'ID', si: lista(a.si), dias: typeof a.dias === 'number' ? a.dias : 7,
         fecha: a.fecha || '', fin: a.fin || '', titulo: lista(a.titulo).length ? lista(a.titulo) : ['NOMBRE'], debajo: lista(a.debajo),
-        etiqueta: a.etiqueta || '', ver: a.ver || '', filas: lista(a.filas).length === 2 ? lista(a.filas) : ['por decidir', 'por decidir'], botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }) };
+        etiqueta: a.etiqueta || '', ver: a.ver || '', filas: lista(a.filas).length === 2 ? lista(a.filas) : ['por decidir', 'por decidir'], botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }),
+        vista: typeof a.vista === 'string' ? a.vista : '', version: a.version || '', tablas: lista(a.tablas).map(function (t) { return t && t.tabla; }).filter(Boolean), abierta: a.abierta === true };
     });
   }
   /** T0710 · Las filas de un ARRIBA que tocan hoy, de la fecha más cercana a la más lejana (sin fecha, al final). */
   function filasArriba(x, filas, hoy) {
     return (filas || []).filter(function (f) { return cumple(f, x.si, { hoy: hoy, dias: x.dias }); }).sort(function (a, b) {
+      if (x.vista) return String(b[x.fecha] || '').localeCompare(String(a[x.fecha] || '')); // T0808: la última, primero
       var da = x.fecha ? diasHasta(a[x.fecha], hoy) : null, db = x.fecha ? diasHasta(b[x.fecha], hoy) : null;
       return (da === null ? 1e9 : da) - (db === null ? 1e9 : db);
     });
@@ -186,12 +191,39 @@
   function soloMirar(cfg, me) {
     if (!cfg || !me || me.admin || lista(cfg.SOLO_LEER).indexOf(me.perfil) < 0) return cfg;
     var c = JSON.parse(JSON.stringify(cfg));
-    c.EDITAR = []; c.CREAR = false; c.BORRAR = {}; c.RAPIDAS = {}; c.ALTA = {}; c.PERSONALIZAN = [];
+    c.EDITAR = []; c.CREAR = false; c.BORRAR = {}; c.RAPIDAS = {}; c.ALTA = {}; c.PERSONALIZAN = []; c.ANADIR = {}; // T0791
     c.ACCIONES = lista(c.ACCIONES).filter(function (x) { return x && (x.ir || x.vista); }).map(function (x) { delete x.poner; return x; });
     c.RELACIONADOS = lista(c.RELACIONADOS).map(function (r) { if (r && typeof r === 'object') { delete r.editar; delete r.crear; delete r.quitar; delete r.elegir; delete r.poner; } return r; });
     c.ARRIBA = lista(c.ARRIBA).map(function (x) { if (x && typeof x === 'object') x.botones = []; return x; });
     c._soloMirar = true;
     return c;
+  }
+  /**
+   * T0791 · Las listas (tablas) que quien ha entrado amplía desde el desplegable de la ficha («+ Añadir «Odisha»»): las de
+   * ANADIR.tablas si administra o su perfil (con Supabase, alguno de sus roles: me.roles, los códigos de ctx.roles; ctx.perfil
+   * es allí el nombre del rol, «Equipo») está en ANADIR.perfiles. Sin ANADIR, o sin poder, ninguna.
+   */
+  function listasAnadir(cfg, me) {
+    var a = cfg && cfg.ANADIR;
+    if (!a || !Array.isArray(a.tablas) || !a.tablas.length || !me) return [];
+    var ps = lista(a.perfiles), mios = [me.perfil].concat(lista(me.roles));
+    return me.admin || mios.some(function (p) { return p && ps.indexOf(p) >= 0; }) ? a.tablas.slice() : [];
+  }
+  /** T0791 · El ORDEN de una opción nueva de la lista: tras la última (con ORDEN en la tabla), o nada. */
+  function ordenNuevo(filas) {
+    var fs = lista(filas); if (!fs.length || !('ORDEN' in fs[0])) return null;
+    return fs.reduce(function (m, f) { var n = Number(f.ORDEN); return isFinite(n) && n > m ? n : m; }, 0) + 1;
+  }
+  /** T0791 · El apartado ya pintado se entera de una opción nueva de la tabla t: cada campo que apunta a ella la tiene en sus
+   *  códigos (nombre → código) y en sus opciones, al final. Cambia el apartado (es el de la ficha abierta). */
+  function conOpcion(a, t, id, nombre) {
+    Object.keys((a && a.campos) || {}).forEach(function (c) {
+      var d = a.campos[c];
+      if (!d || d.ref !== t || !d._ids || nombre in d._ids) return;
+      d._ids[nombre] = id;
+      if (Array.isArray(d.opciones) && d.opciones.indexOf(nombre) < 0) d.opciones.push(nombre);
+    });
+    return a;
   }
   function sinOcultas(cfg, oc) {
     var ts = (oc && oc.tablas) || [], fs = ((oc && oc.filas) || {})[cfg && cfg.TABLA] || {}, vacias = (oc && oc.columnas) || {};

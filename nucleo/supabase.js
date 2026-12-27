@@ -23,7 +23,8 @@
  *   ACCESO: (sin sesión).
  * - Quién puede qué lo dicen las reglas por fila (RLS) y los permisos de la base, no la web: lo que no deja, aquí es un error.
  * - Leer: toda la tabla en páginas de 1000 filas (lo que da la API como mucho), en el orden de su clave. v es una huella de
- *   lo leído: si no ha cambiado desde lo que tiene la web (desde), va { igual: true } y no se vuelve a pintar.
+ *   lo leído, columnas y filas (T1106): si no ha cambiado desde lo que tiene la web (desde), va { igual: true } y no se
+ *   vuelve a pintar.
  * - En directo (T0386): US.directo({ url, clave, token, tablas, alCambiar }) avisa de cada cambio en esas tablas (Realtime).
  * - Partes (T0256): { col, valores } → col=in.(…), de 100 en 100 valores.
  * - Actualizar con antes (lo que había en la pantalla): solo cambia la fila si sigue así; si otra persona la ha cambiado,
@@ -37,7 +38,7 @@
  * - T0394 · Funciones del servidor (o.servidor: las Edge Functions de la «api» de la sección, como justificante): llamar(fn,
  *   [{ args }]) va a functions/v1/<fn> con la sesión; contestan { code, message } como la base, con los mismos avisos.
  * - T0819 · Archivos (o.cubos: los cubos del almacenamiento que declara la sección en «cubos», como las fotos de
- *   Konamigas): llamar('archivo_subir', [{ cubo, ruta, archivo, tipo }]) → { ruta }; llamar('archivo_firmar', [{ cubo, rutas,
+ *   Konamigas): llamar('archivo_subir', [{ cubo, ruta, archivo, tipo }]) → { ruta, publica } (T0792); llamar('archivo_firmar', [{ cubo, rutas,
  *   segundos }]) → { ruta: url } (enlaces que caducan, para un cubo privado); llamar('archivo_borrar', [{ cubo, rutas }]).
  *   Con la sesión de quien ha entrado: quién puede lo dicen las reglas del cubo en la base.
  * Vale también en node (las pruebas y las herramientas): module.exports, con fetch de node 18+ o el que se pase.
@@ -331,7 +332,8 @@
       }
       return hecho.then(function (fs) {
         var filas = fs.map(function (f) { return lista(T, f); });
-        return { cols: T.columnas.map(function (c) { return c.nombre; }), filas: filas, v: huella(JSON.stringify(filas)), leido: Date.now() };
+        var cols = T.columnas.map(function (c) { return c.nombre; });
+        return { cols: cols, filas: filas, v: huella(JSON.stringify([cols, filas])), leido: Date.now() };
       });
     }
 
@@ -460,7 +462,7 @@
 
     /**
      * T0819 · El almacenamiento de Supabase (storage/v1), con la sesión de quien ha entrado y solo en los cubos de o.cubos.
-     * subir: { cubo, ruta, archivo (Blob o File), tipo } → { ruta }; firmar: { cubo, rutas, segundos } → { ruta: url };
+     * subir: { cubo, ruta, archivo (Blob o File), tipo } → { ruta, publica }; firmar: { cubo, rutas, segundos } → { ruta: url };
      * borrar: { cubo, rutas } → { borradas }.
      */
     function archivo(fn, a) {
@@ -475,9 +477,10 @@
         if (fn === 'archivo_subir') {
           if (!a.ruta || !a.archivo) throw new Error('VALIDAR: falta el archivo.');
           h['Content-Type'] = a.tipo || (a.archivo && a.archivo.type) || 'application/octet-stream';
-          h['x-upsert'] = 'false';
+          h['x-upsert'] = a.sobrescribir === true ? 'true' : 'false'; // T0792: la misma foto (su nombre es su huella) se puede volver a subir
           return traer(raizSt + 'object/' + encodeURIComponent(cubo) + '/' + ruta(a.ruta), { method: 'POST', headers: h, body: a.archivo })
-            .then(function (r) { return leerSt(r).then(function () { return { ruta: String(a.ruta) }; }); });
+            // T0792: y su dirección pública (solo se abre si el cubo es público, como «fotos» de Telas).
+            .then(function (r) { return leerSt(r).then(function () { return { ruta: String(a.ruta), publica: raizSt + 'object/public/' + encodeURIComponent(cubo) + '/' + ruta(a.ruta) }; }); });
         }
         var rutas = [].concat(a.rutas || []).map(String).filter(Boolean);
         if (!rutas.length) return fn === 'archivo_firmar' ? {} : { borradas: 0 };

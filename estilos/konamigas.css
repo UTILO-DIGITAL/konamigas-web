@@ -1335,6 +1335,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
    pide algo, arriba. Estados con su punto de color (los de nucleo.css). */
 .u .aj5 { padding: var(--e3) var(--e4) calc(var(--e7) + 72px); } /* abajo, la isla del menú del móvil */
 .u .aj5-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); margin: 0 0 var(--e3); }
+.u .aj5-barra .u-btn[hidden] { display: none; }
 .u .aj5-barra .u-pestanas { display: flex; flex: 1 1 auto; min-width: 0; }
 .u .aj5-barra .u-pestanas button { min-height: 44px; background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
 .u .aj5-barra .u-pestanas [aria-selected="true"] { color: var(--color-texto); font-weight: 700; border-bottom-color: var(--color-accion); }
@@ -1349,6 +1350,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-lista .u-tabla th { top: 0; }
 .u .aj5-t td small, .u .aj5-t th small { display: block; font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
 .u .aj5-t tr[aria-current="true"] td { background: color-mix(in srgb, var(--color-accion) 10%, var(--color-superficie)); }
+.u .aj5-t thead th, .u .aj5-t thead th button { font-weight: 400; } /* T1086: Poppins trae ya el 500 y las cabeceras ensanchaban la tabla en el móvil (A-06) */
 .u .aj5-t .aj5-grp td { background: var(--color-bloque); font: 700 var(--letra-p)/1.3 var(--fuente-texto); color: var(--color-suave); padding-block: var(--e1); }
 .u .aj5-t .aj5-baja td { color: var(--color-suave); }
 .u .aj5-debe { color: var(--color-error); font-weight: 700; }
@@ -1390,6 +1392,13 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-mini small { color: var(--color-suave); font-size: var(--letra-p); }
 .u .aj5-pasado td { color: var(--color-suave); }
 .u .aj5-cerrado td { color: var(--color-error); }
+/* T0328 · Los partidos que han quedado en un campo cerrado, con su enlace a Ligas (el aviso naranja de Temporada, .tp-aviso). */
+.u .aj5-por-mover { margin: var(--e2) var(--e3); }
+.u .aj5-por-mover ul { list-style: none; margin: var(--e1) 0 0; padding: 0; }
+.u .aj5-por-mover li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e1) var(--e2); padding: var(--e1) 0; border-top: 1px solid var(--color-linea); }
+.u .aj5-por-mover li span { color: var(--color-texto); }
+.u .aj5-por-mover li b { display: inline; }
+.u .aj5-por-mover small { color: var(--color-suave); }
 .u .aj5-bots { padding: var(--e2) var(--e3); border-top: 1px solid var(--color-linea); }
 .u .aj5-bots .u-btn { min-height: 36px; font-size: var(--letra); }
 .u .aj5-pie { margin: var(--e3) 0; }
@@ -1448,7 +1457,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .aj5-volver { display: none; }
 }
 @media (max-width: 899px) {
-  .u .aj5-con-ficha .aj5-lista, .u .aj5-con-ficha .aj5-busca, .u .aj5-con-ficha .aj5-barra { display: none; }
+  .u:not(.u-nuevo) .aj5-con-ficha .aj5-lista, .u:not(.u-nuevo) .aj5-con-ficha .aj5-busca, .u:not(.u-nuevo) .aj5-con-ficha .aj5-barra { display: none; }
   .u .aj5-ocultar2 th:nth-child(2), .u .aj5-ocultar2 td:nth-child(2) { display: none; }
   .u .aj5-ocultar2 .aj5-grp td { display: table-cell; }
   /* T0950 · Menores: en el móvil, bajo el nombre (con lo que hace) */
@@ -1472,6 +1481,14 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-sw { flex: none; width: 6px; height: 28px; border-radius: 3px; background: var(--eq, transparent); }
 .u .eq5-sw.sin { box-shadow: inset 0 0 0 1.5px var(--color-borde-campo); }
 .u .eq5-sw.blanco { box-shadow: inset 0 0 0 1px var(--color-borde-campo); }
+/* T1086 · La camiseta de cada equipo en su fila (UN.fila) */
+.u .eq5-cam { width: 38px; height: 38px; fill: var(--eq, none); stroke: color-mix(in srgb, var(--color-texto) 22%, transparent); stroke-width: 1; stroke-linejoin: round; }
+.u .eq5-cam.sin { stroke: var(--color-borde-campo); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
+.u .eq5-t .aj5-grp td { background: none; }
+.u .eq5-t td.eq5-pr, .u .eq5-t .eq5-motivo { font-weight: 400; }
+@media (max-width: 899px) { .u .eq5-t td.u-tabla-t:has(.u-f) { width: 100%; max-width: 0; } } /* la línea larga se corta con «…» en vez de ensanchar la tabla */
+.u .eq5-t .aj5-baja .u-f { color: var(--color-suave); }
+@media (min-width: 900px) { .u .eq5-t .u-f-i, .u .eq5-t .eq5-cam { width: 24px; height: 24px; } .u .eq5-t .u-f-d { flex-direction: row; align-items: baseline; gap: 5px; } .u .eq5-t .u-f { gap: var(--e2); } }
 .u .eq5-pr { color: var(--estado-pr); font-weight: 600; }
 .u .eq5-nw { white-space: nowrap; } /* T0299: el importe del descuento y «Quitar», en una línea */
 @media (max-width: 639px) { .u .eq5-pie .u-btn { flex: 1 1 calc(50% - var(--e2)); min-width: 0; padding-left: var(--e2); padding-right: var(--e2); } } /* T0299: los botones de la ficha de cobros, de dos en dos en el móvil */
@@ -1592,7 +1609,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .eq5-mas { position: fixed; right: var(--e4); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 20; width: 52px; height: 52px; padding: 0; border-radius: 50%; justify-content: center; box-shadow: 0 6px 16px rgba(2, 2, 82, .22); }
   .u .eq5-mas span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .u .eq5-liga .eq5-gestor { margin-left: 0; flex-basis: 100%; }
-  .u .aj5-con-ficha .eq5-chips, .u .aj5-con-ficha .eq5-liga, .u .aj5-con-ficha .eq5-tambien { display: none; }
+  .u:not(.u-nuevo) .aj5-con-ficha .eq5-chips, .u:not(.u-nuevo) .aj5-con-ficha .eq5-liga, .u:not(.u-nuevo) .aj5-con-ficha .eq5-tambien { display: none; }
 }
 /* T0818 · Temporada, lo de después de preparar (web/konamigas/secciones/temporada.js): Repartir, el cuadrante del día, el
    calendario de una liga, Avisar, Colores, la vista Semana y el mes de Fechas. Mismas piezas que .aj5; los colores de estado,
@@ -1782,6 +1799,55 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .ec5-ext-pie .aj5-nota { display: none; }
 }
 .u .aj5-per.ec5-suave { color: var(--color-suave); font-size: var(--letra-p); min-height: 32px; }
+/* T0306 · El Histórico de Economía: las cuatro cifras, los dos gráficos (SVG), lo de cada equipo con su punto muerto y la columna elegida. */
+.u .ec5-hcif { margin: 0 0 var(--e3); }
+.u .ec5-hcif .ec5-prota { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: var(--e2) var(--e3); }
+.u .ec5-hcif .ec5-prota small, .u .ec5-hcif .ec5-prota em { color: var(--color-sobre-principal); opacity: .85; }
+.u .ec5-hcif .ec5-prota b { color: var(--color-destacado); }
+.u .ec5-hcif .ec5-prota.ec5-peor { background: var(--color-error); }
+.u .ec5-hcif .ec5-prota.ec5-peor b { color: var(--color-sobre-principal); }
+.u .ec5-graf { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); padding: var(--e3); margin: 0 0 var(--e3); }
+.u .ec5-graf h3 { margin: 0; font: 600 var(--letra) var(--fuente-texto); }
+.u .ec5-graf .aj5-nota { margin: 2px 0 var(--e2); }
+.u .ec5-gcab { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e2); }
+.u .ec5-hmodo { margin: 0; flex: none; }
+.u .ec5-hmodo button { min-height: 32px; padding: 4px 12px; }
+.u .ec5-graf svg { display: block; width: 100%; height: auto; overflow: visible; }
+.u .ec5-graf svg text { font-family: var(--fuente-texto); fill: var(--color-suave); } /* el tamaño, en el SVG (font-size="11"), que se estira con él */
+.u .ec5-graf svg .ec5-g-v { fill: var(--color-texto); font-weight: 600; }
+.u .ec5-graf svg .ec5-g-dentro { fill: var(--color-sobre-principal); font-weight: 600; }
+.u .ec5-g-eje { stroke: var(--color-linea); }
+.u .ec5-g-sel { fill: var(--color-tarjeta-cab, #E4EBF8); }
+.u .ec5-g-tap { fill: transparent; cursor: pointer; }
+.u .ec5-g-jug { fill: #A9B3D6; background: #A9B3D6; }
+.u .ec5-g-est { fill: #F39AC6; background: #F39AC6; }
+.u .ec5-g-ext { fill: url(#ec5-rayas); background: repeating-linear-gradient(45deg, #D6006F 0 2px, #FFE8F3 2px 5px); }
+.u .ec5-g-res, .u .ec5-g-rep { fill: var(--color-principal); background: var(--color-principal); }
+.u .ec5-g-nue { fill: var(--color-accion, #FF1B8C); background: var(--color-accion, #FF1B8C); }
+.u .ec5-g-deja { background: #4A55A8; }
+.u .ec5-g-rf { fill: #FFE8F3; }
+.u .ec5-g-rl { stroke: #D6006F; stroke-width: 2; }
+.u .ec5-graf svg rect:not(.ec5-g-sel):not(.ec5-g-tap):not(.ec5-g-rf) { stroke: var(--color-superficie); stroke-width: .7; }
+.u .ec5-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--letra-p); color: var(--color-suave); margin-top: var(--e1); }
+.u .ec5-ley i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.u .ec5-det { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--letra-p); margin-top: var(--e2); padding-top: var(--e2); border-top: 1px solid var(--color-linea); font-variant-numeric: tabular-nums; }
+.u .ec5-pe { display: grid; gap: 6px; font-size: var(--letra-p); }
+.u .ec5-pe-f { display: grid; grid-template-columns: 150px minmax(0, 1fr) 80px; align-items: center; gap: var(--e2); }
+.u .ec5-pe-f b { text-align: right; font-variant-numeric: tabular-nums; }
+.u .ec5-pe-b i { display: block; height: 14px; border-radius: 2px; }
+.u .ec5-pe hr { border: 0; border-top: 1px solid var(--color-linea); margin: 4px 0; width: 100%; }
+.u .ec5-muerto { margin: var(--e3) 0 0; font-size: var(--letra-p); }
+.u .ec5-muerto p { margin: 0; }
+.u .ec5-reg { position: relative; height: 22px; background: var(--color-tarjeta); border-radius: 3px; margin: 6px 0 4px; }
+.u .ec5-reg i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--color-principal); border-radius: 3px; }
+.u .ec5-reg s { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #D6006F; }
+.u .ec5-esc { display: flex; justify-content: space-between; font-size: var(--letra-p); color: var(--color-suave); }
+.u .ec5-htab { margin: var(--e4) 0 var(--e2); font: var(--peso-titulos) var(--letra-m) var(--fuente-titulos); }
+.u .ec5-hist .ec5-hcol { background: var(--color-tarjeta); font-weight: 600; }
+@media (max-width: 639px) {
+  .u .ec5-pe-f { grid-template-columns: 96px minmax(0, 1fr) 68px; }
+  .u .ec5-graf { padding: var(--e2); }
+}
 @media (max-width: 899px) {
   .u .ec5-cif { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3); }
   .u .ec5-dos { grid-template-columns: minmax(0, 1fr); }
@@ -1954,7 +2020,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .cm6-t .aj5-grp td { display: table-cell; }
   .u .cm6-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2) var(--e3); }
 }
-@media (max-width: 899px) { .u .cm6.aj5-con-ficha .cm6-cifras, .u .cm6.aj5-con-ficha .cm6-mandos { display: none; } }
+@media (max-width: 899px) { .u:not(.u-nuevo) .cm6.aj5-con-ficha .cm6-cifras, .u:not(.u-nuevo) .cm6.aj5-con-ficha .cm6-mandos { display: none; } }
 /* T0822 · Lo de la versión del núcleo que se recupera: la camiseta dibujada del color del equipo con su dorsal, la barra de lo
    entregado, los botones de filtro con su número y el cuadro del stock como el del Excel (en el ordenador). */
 .u .cm6-cami { --cm-c: var(--color-linea); position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
@@ -2065,7 +2131,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .tk-fab { display: none; }
 @media (max-width: 899px) {
   .u .tk-anadir, .u .tk-vista span { display: none; }
-  .u .tk-con-ficha .tk-barra, .u .tk-con-ficha .tk-lista, .u .tk-con-ficha .tk-fab { display: none !important; }
+  .u:not(.u-nuevo) .tk-con-ficha .tk-barra, .u:not(.u-nuevo) .tk-con-ficha .tk-lista, .u:not(.u-nuevo) .tk-con-ficha .tk-fab { display: none !important; }
   .u .tk-fab { display: grid; place-items: center; position: fixed; right: var(--e4); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: 56px; height: 56px;
     border-radius: 50%; border: 0; background: var(--color-accion); color: var(--color-sobre-accion, var(--color-principal)); box-shadow: var(--sombra-flota); cursor: pointer; }
   .u .tk-fab .u-icono { width: 24px; height: 24px; }
@@ -2180,6 +2246,13 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .hy-form { padding: var(--e3); }
 .u .hy-form .u-campo + .u-nota { margin: var(--e1) 0 var(--e4); }
 .u .hy-form .n-botones { margin-top: var(--e5); }
+/* T0301 · «Cuándo puedes»: los días como interruptores (los de Ligas), dos campos por fila y el aviso de lo que queda fuera. */
+.u .hy-dias { border: 0; padding: 0; margin: 0 0 var(--e3); min-width: 0; }
+.u .hy-dias .lg-fila-chips { flex-wrap: wrap; overflow: visible; }
+.u .hy-dias .lg-fila-chips button { min-width: 44px; }
+.u .hy-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e3); }
+.u .hy-aviso { margin: var(--e2) 0 0; padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-pendiente-fondo); color: var(--color-texto); font-size: var(--letra-p); line-height: 1.45; }
+.u .hy-form .n-botones .u-btn-texto { margin-right: auto; }
 .u .hy-suyo .hy-perfil { max-width: none; }
 /* En el móvil, el cuándo debajo del texto (no le quita ancho), en la misma columna. */
 @media (max-width: 599px) {
@@ -2360,4 +2433,47 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
     padding: 0; justify-content: center; border-radius: 50%; box-shadow: 0 6px 16px rgba(2, 2, 82, .22); }
   .u .aj5-fab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .u .aj5-fab .u-icono { width: 24px; height: 24px; margin: 0; }
+}
+
+/* T1103 · Con el diseño nuevo, en el móvil la ficha es una hoja y la lista se queda detrás; entre 700 y 899 px, como siempre. */
+@media (min-width: 700px) and (max-width: 899px) {
+  .u.u-nuevo .aj5-con-ficha .aj5-lista, .u.u-nuevo .aj5-con-ficha .aj5-busca, .u.u-nuevo .aj5-con-ficha .aj5-barra { display: none; }
+  .u.u-nuevo .aj5-con-ficha .eq5-chips, .u.u-nuevo .aj5-con-ficha .eq5-liga, .u.u-nuevo .aj5-con-ficha .eq5-tambien { display: none; }
+  .u.u-nuevo .cm6.aj5-con-ficha .cm6-cifras, .u.u-nuevo .cm6.aj5-con-ficha .cm6-mandos { display: none; }
+  .u.u-nuevo .tk-con-ficha .tk-barra, .u.u-nuevo .tk-con-ficha .tk-lista, .u.u-nuevo .tk-con-ficha .tk-fab { display: none !important; }
+}
+
+/* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo; lo común, en nucleo-2.css) ----------
+   Los filtros de cada día, en una fila que se desliza, con el puesto marcado. */
+@media (max-width: 699px) {
+  body.u-nuevo.n-mando .cm6-mandos { margin: 0; }
+  body.u-nuevo.n-mando .aj5 { padding-top: 0; }
+  body.u-nuevo.n-mando .aj5-barra { margin-bottom: var(--e2); }
+  body.u-nuevo .eq5-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--e4)) var(--e2); padding: 0 var(--e4); }
+  body.u-nuevo .eq5-chips::-webkit-scrollbar { display: none; }
+  body.u-nuevo .eq5-chips > * { flex: none; min-height: 44px; }
+  body.u-nuevo .eq5-chip.n-frec { display: inline-flex; }
+  body.u-nuevo .eq5-chip.n-frec[aria-pressed=true] { background: var(--color-principal); border-color: var(--color-principal); color: var(--color-sobre-principal); }
+  body.u-nuevo .eq5-chip.n-ya { display: none; }
+}
+
+/* T1103 · La ficha, una hoja sobre su lista (lo común, en nucleo-2.css), con el fondo oscuro detrás; y el círculo de «Completada». */
+body.u-nuevo .tk-hecha { flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1.5px solid var(--color-suave); background: var(--color-superficie); color: transparent;
+  position: relative; display: grid; place-items: center; cursor: pointer; }
+body.u-nuevo .tk-hecha::after { content: ""; position: absolute; inset: -11px; }
+body.u-nuevo .tk-hecha .u-icono { width: 15px; height: 15px; }
+body.u-nuevo .tk-hecha:focus-visible { border-color: var(--color-bien); color: var(--color-bien); }
+body.u-nuevo .tk-f { display: flex; align-items: center; background: var(--color-superficie); border-top: 1px solid var(--color-linea); }
+body.u-nuevo .tk-f:first-child { border-top: 0; }
+body.u-nuevo .tk-f > .tk-hecha { margin-left: var(--e3); }
+body.u-nuevo .tk-f > .tk-fila { flex: 1 1 0; min-width: 0; border-top: 0; }
+body.u-nuevo .hy-f { display: flex; align-items: center; }
+body.u-nuevo .hy-f > .tk-hecha { margin-left: var(--e3); }
+body.u-nuevo .hy-f > .hy-fila { flex: 1 1 0; min-width: 0; }
+@media (max-width: 699px) {
+  body.u-nuevo .cm6-deshacer, body.u-nuevo .cm-deshacer { z-index: 58; } /* T1108: el de Equipos también; se quedaba debajo de la ficha */
+  body.u-nuevo #n-sec .aj5-con > .aj5-ficha:has(> .aj5-volver) { max-height: calc(100vh - var(--tope, 0px) - 12px); max-height: calc(100dvh - var(--tope, 0px) - 12px); } /* sin velo que la mida */
+  body.u-nuevo:has(#n-sec .aj5-con > .aj5-ficha > .aj5-volver) { overflow: hidden; }
+  body.u-nuevo #n-sec .aj5-con:has(> .aj5-ficha > .aj5-volver)::before { content: ""; position: fixed; z-index: 55; inset: 0; background: var(--color-velo); }
+  body.u-nuevo #n-sec .aj5-con:has(> .aj5-ficha > .aj5-volver) > .aj5-ficha { position: fixed; z-index: 56; left: 0; right: 0; bottom: 0; padding: 14px var(--e4) calc(var(--e5) + env(safe-area-inset-bottom, 0px)); background: var(--color-fondo); }
 }

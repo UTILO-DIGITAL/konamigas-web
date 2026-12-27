@@ -45,6 +45,60 @@
     var t = s == null ? '' : String(s);
     return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\S ]/g, ' ').slice(0, t.length);
   }
+  /** T0784 · Los trozos de un código, sin guiones, mayúsculas ni ceros a la izquierda: «BOR-004-01» → ['bor', '4', '1'];
+   *  «bor41» → ['bor', '41']. Letras y números van cada uno por su lado (también pegados). */
+  function trozos(s) {
+    return (plano(s).match(/[a-z]+|\d+/g) || []).map(function (p) { return /^\d/.test(p) ? String(+p) : p; });
+  }
+  /**
+   * T0784 · Si lo escrito es un código escrito a su manera (punto 13 de Marta): 2 si es el código entero, 1 si es su
+   * principio y 0 si no. Cada número escrito es uno de los del código o varios seguidos pegados («41» son el 4 y el 1 de
+   * BOR-004-01), nunca medio número: «bor4» es BOR-004 y sus colores, no BOR-040. Las letras del final valen a medias
+   * («bo»). Solo cuenta si lo escrito lleva algún número (con letras solas ya se busca por el texto).
+   */
+  function casaCodigo(q, v) {
+    var a = trozos(q), b = trozos(v);
+    if (!a.length || !b.length || !a.some(function (p) { return /^\d/.test(p); })) return 0;
+    function sigue(i, j) {
+      if (i === a.length) return j === b.length ? 2 : 1;
+      if (j >= b.length) return 0;
+      var p = a[i], ultimo = i === a.length - 1, mejor = 0;
+      if (!/^\d/.test(p)) {
+        if (/^\d/.test(b[j])) return 0;
+        if (p === b[j]) return sigue(i + 1, j + 1);
+        return ultimo && b[j].indexOf(p) === 0 ? 1 : 0;
+      }
+      // un número: uno o varios números seguidos del código, pegados
+      var junto = '';
+      for (var k = j; k < b.length && /^\d/.test(b[k]); k++) {
+        junto += b[k];
+        if (junto === p) mejor = Math.max(mejor, sigue(i + 1, k + 1));
+        if (junto.length >= p.length) break;
+      }
+      return mejor;
+    }
+    return sigue(0, 0);
+  }
+  /**
+   * T1006 · Un fallo, dicho para quien usa la app (UN.fallo): lo que el motor o la base le escriben a ella (VALIDAR:, SECCION:,
+   * ACCESO:, CAMBIADO:, P0001:) va sin su prefijo; lo que escribe la propia sección («No se ha podido abrir: vuelve a
+   * intentarlo.»), tal cual. Lo técnico (sin conexión, el mensaje de la base, una migración que falta, un fallo del código) no
+   * se enseña: se dice qué hacer. aQuien: a quién avisar si sigue («a Utilo desde Pedir a Utilo»; sin él, «a Utilo»). El
+   * mensaje técnico ya lo apunta el uso de la app (nucleo/uso.js) y la consola.
+   */
+  var PARA_ELLA = /^(VALIDAR|SECCION|ACCESO|CAMBIADO|COMO|P0001|ERROR):\s*/;
+  var TECNICO = /^(No hay conexión con|Supabase |La tabla |No conozco la tabla|Función no permitida|US\.|Failed to fetch|NetworkError|Load failed|TypeError|ReferenceError|SyntaxError|JWT|permission denied|relation |column |function |invalid input|duplicate key|new row )|migraci[oó]n|PGRST\d|\bschema\b|^[A-Z]{2,}\d+:/i;
+  var SIN_RED = /^(No hay conexión con|Failed to fetch|NetworkError|Load failed)|conexión con Supabase/i;
+  function fallo(e, aQuien) {
+    var m = String(e && typeof e === 'object' ? e.message || '' : e || '').trim();
+    if (PARA_ELLA.test(m)) return m.replace(PARA_ELLA, '').replace(/^\w/, function (c) { return c.toUpperCase(); });
+    var tecnico = !m || TECNICO.test(m) || (e && typeof e === 'object' && e.name && e.name !== 'Error');
+    if (!tecnico) return m;
+    if (typeof console !== 'undefined' && console.warn) console.warn('Fallo técnico (no se enseña): ' + (m || String(e && e.name || e)));
+    var avisa = ' Si sigue, avisa ' + (aQuien || 'a Utilo') + '.';
+    return SIN_RED.test(m) ? 'No hay conexión. Comprueba que tienes internet y vuelve a probar.' + avisa
+      : 'No ha salido bien. Vuelve a probar en un momento.' + avisa;
+  }
   /** T0283 · T0751 · Las versiones con novedades sin ver aquí (vs, la más reciente primero; vista, la última vista o null). La
    *  primera vez (null) o si la vista ya no está, desde la última que trae novedades; si no, las de después de la vista. */
   function versionesSinVer(vs, vista) {
@@ -61,6 +115,15 @@
     if (!sv.length || total <= NOVEDADES_CORTA) return null;
     var x = sv[0], p = Array.isArray(x.principal) && x.principal.length ? x.principal : (x.novedades || []).slice(0, 5);
     return { version: x, lineas: p, total: total };
+  }
+  /** T1083 · Qué va arriba en la ventana de novedades y qué va plegado en «Versiones anteriores». Arriba, las que no se han
+   *  visto (sv); si no hay ninguna (desde Perfil), la última que trae novedades (o la última, si ninguna trae). Plegadas, las
+   *  demás de vs, en su orden. { arriba, plegadas } con los mismos objetos de vs. */
+  function repartoNovedades(vs, sv) {
+    vs = vs || []; sv = sv || [];
+    var con = vs.filter(function (x) { return (x.novedades || []).length; });
+    var arriba = sv.length ? sv : (con.length ? [con[0]] : vs.slice(0, 1));
+    return { arriba: arriba, plegadas: vs.filter(function (x) { return arriba.indexOf(x) < 0; }) };
   }
   /**
    * T0229 · El esqueleto de una vista mientras carga: bloques con la forma de lo que va a salir (estilos u-esq de
@@ -95,6 +158,22 @@
     n = n > 0 ? n : 6;
     for (i = 0; i < n; i++) h += '<div class="u-esq-fila">' + fila + '</div>';
     return '<div class="u-esq u-esq-lista" aria-hidden="true">' + h + '</div>' + dice;
+  }
+  /**
+   * T1086 · La fila común de una lista, igual en las tres apps: la imagen de su oficio (la camiseta, la muestra, el estado), el
+   * nombre, una línea de detalle y un dato a la derecha. Devuelve lo de dentro (.u-f); quien la usa pone el botón, el enlace o
+   * la celda. Todo es HTML ya escapado; lo que falta no deja hueco, salvo imagen: '' (una lista con imágenes, esta sin la suya).
+   * o: { imagen, nombre, linea, mas (debajo de la línea: avisos, muestras), dato, bajo (la palabra del dato: «debe», «vence»),
+   *      tono: 'tarde' (lo atrasado, en rojo) | 'suave' (lo que está bien: «Al día») }
+   */
+  function fila(o) {
+    return '<span class="u-f">' + (o.imagen === undefined || o.imagen === null ? '' : '<span class="u-f-i' + (o.imagen ? '' : ' u-f-sin') + '"' + (o.imagen ? '' : ' aria-hidden="true"') + '>' + o.imagen + '</span>') +
+      '<span class="u-f-t"><span class="u-f-n">' + o.nombre + '</span>' + (o.linea ? '<span class="u-f-l">' + o.linea + '</span>' : '') + (o.mas || '') + '</span>' + filaDato(o) + '</span>';
+  }
+  /** T1086 · El dato de la derecha, solo (la última celda de una tabla): la palabra va antes en el texto («Debe 30 €»: así se
+   *  lee y se ordena) y debajo en la pantalla. */
+  function filaDato(o) {
+    return o.dato ? '<span class="u-f-d' + (o.tono ? ' u-f-' + o.tono : '') + '">' + (o.bajo ? '<small>' + o.bajo + '</small> ' : '') + '<span>' + o.dato + '</span></span>' : '';
   }
   /** T1011 · El nombre de quien entra, en la cabecera y el menú: sin lo que lleva entre paréntesis al final («Marta Canela
    *  (cuenta personal)» → «Marta Canela»), que en el móvil se cortaba. En su Perfil sale entero. */
@@ -176,7 +255,22 @@
       return dir * cmp(a, b) || i - j;
     });
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
+  /**
+   * T1084 · El juego de iconos que van con texto (flechas, avisos, hecho…): SVG de la app en vez de un carácter, que el móvil
+   * puede dibujar como emoji. Mide lo que la letra que lleva al lado y toma su color; no se lee en voz alta (lo dice el texto
+   * o el aria-label). La prueba probar-simbolos.js no deja entrar ninguno de esos caracteres en web/.
+   */
+  var ICONOS = {
+    ordenar: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>', sube: '<path d="M12 19V5M6 11l6-6 6 6"/>', baja: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    fuera: '<path d="M7 17L17 7M9 7h8v8"/>', cambiar: '<path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4"/>', intro: '<path d="M19 5v8H5M9 9l-4 4 4 4"/>',
+    ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', marcha: '<circle cx="12" cy="12" r="8" stroke-dasharray="3.5 4.9"/>',
+    aviso: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.2"/>', candado: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'
+  };
+  function icono(n) {
+    return '<svg class="u-ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[n] || '') + '</svg>';
+  }
+
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { fila: fila, filaDato: filaDato, icono: icono, ICONOS: ICONOS, plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, repartoNovedades: repartoNovedades, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -236,7 +330,7 @@
     var alCambiar = function () { if (temaElegido() === 'sistema') aplicarTema(); };
     if (SISTEMA_OSCURO.addEventListener) SISTEMA_OSCURO.addEventListener('change', alCambiar); else if (SISTEMA_OSCURO.addListener) SISTEMA_OSCURO.addListener(alCambiar);
   }
-  /** El bloque «Aspecto» de Perfil (vacío si la app no tiene modo oscuro): el interruptor de tres, como el de Calcular precio. */
+  /** El bloque «Aspecto» de Perfil (vacío si la app no tiene modo oscuro): el interruptor de tres, como el de Hacer oferta. */
   function htmlAspecto() {
     if (!C.modoOscuro) return '';
     var t = temaElegido();
@@ -321,6 +415,7 @@
   /** Entrar con Google: el motor dice el nombre del negocio y si tiene sesión larga (T0209); después, «entrar». */
   function acceso(aviso) {
     usoParar(); // T0682: en la pantalla de entrada no hay nadie a quien apuntar
+    olvidarSitios(); // T1085
     cargando('Conectando…');
     inicio().then(function (ini) {
       if (window.UG.configurar) window.UG.configurar(ini);
@@ -485,7 +580,7 @@
   /** En DEV, la banda «DEV · rama · commit · modo» (la misma que DEV.gs del motor: colores fijos, solo en DEV). */
   // T0446: en la app «Utilo DEV» (dev-ramas/<rama>/), sin banda: la marca de DEV es el marco de la app (dev-ramas/marco.js).
   function bandaDev(t) {
-    return t && !APP_DEV ? '<div role="status" style="position:sticky;top:0;z-index:99999;padding:6px 12px;font:600 13px/1.35 system-ui,sans-serif;text-align:center;' +
+    return t && !APP_DEV ? '<div role="status" id="n-banda" style="position:sticky;top:0;z-index:99999;padding:6px 12px;font:600 13px/1.35 system-ui,sans-serif;text-align:center;' +
       'color:#1C1C1C;background:#FFE08A;border-bottom:2px solid #B88A00;overflow-wrap:anywhere">' + texto(t) + '</div>' : '';
   }
 
@@ -518,6 +613,7 @@
   }
   var actual = '';          // sección abierta
   var abierta = null;       // { id, def } de la sección abierta (para cerrarla al cambiar)
+  var sitios = {};          // T1085: ID → { y, guardado }: dónde se dejó cada sección, solo mientras la app está abierta
   var DEF = {};             // secciones registradas: ID → { abrir, cerrar }
   var cargas = {};          // ID → promesa de su JS
   var oyentes = {};         // ID → funciones que quieren saber cuándo cambia una tabla (solo la sección abierta)
@@ -526,10 +622,21 @@
   window.UN = {
     /** T0736 · Sin tildes ni mayúsculas, con la misma longitud (ver plano, arriba): la forma de buscar de todas las secciones. */
     plano: plano,
+    /** T0784 · Un código escrito a su manera («bor41» es BOR-004-01): 2 entero, 1 su principio, 0 no (ver casaCodigo, arriba). */
+    casaCodigo: casaCodigo,
+    /** T0784 · Los trozos de un código: «BOR-004-01» → ['bor', '4', '1'] (ver trozos, arriba). */
+    trozos: trozos,
     /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha' | 'bloques', n, aviso). */
     esqueleto: esqueleto,
+    /** T1086 · La fila común de una lista (ver fila, arriba): UN.fila({ imagen, nombre, linea, mas, dato, bajo, tono }); filaDato, solo el dato. */
+    fila: fila,
+    filaDato: filaDato,
+    /** T1084 · Un icono del juego de la app, del tamaño de la letra (ver ICONOS, arriba): UN.icono('ok' | 'x' | 'aviso' | 'fuera'…). */
+    icono: icono,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
     confirmar: function (o) { return confirmar(o); },
+    /** T1006 · Un fallo dicho para quien usa la app (ver fallo, arriba): lo técnico no se enseña, se dice qué hacer. */
+    fallo: function (e) { return fallo(e, aQuienAvisar()); },
     /** Cada sección se registra al cargar su JS: UN.registrar('EJEMPLO', { abrir: function (el, ctx) {}, cerrar: function () {} }). */
     registrar: function (id, def) { DEF[String(id).toUpperCase()] = def; },
     /**
@@ -604,6 +711,14 @@
     if (olvidar && correo && window.UT.olvidar) window.UT.olvidar(C.clave || 'negocio', correo);
   }
 
+  /** T1006 · A quién avisa quien ve un fallo que sigue (UN.fallo): con Pedir a Utilo, desde ahí; si administra, a Utilo; si
+   *  no, a quien le dio acceso (una jugadora, a su club). */
+  function aQuienAvisar() {
+    if (!cred) return '';
+    if (actual === 'PEDIR') return 'a Utilo';
+    if ((cred.secciones || []).some(function (s) { return s.id === 'PEDIR'; })) return 'a Utilo desde «Pedir a Utilo»';
+    return cred.admin ? 'a Utilo' : 'a quien te dio acceso';
+  }
   /** Las secciones que ves y, al final, Perfil (la sección PERFIL si el cliente la tiene; si no, la del marco). */
   function todas() {
     var ss = (cred.secciones || []).filter(function (s) { return s.id !== 'PERFIL'; });
@@ -673,6 +788,21 @@
     b.textContent = n ? String(n) : ''; b.hidden = !n;
   }
 
+  /* ---------- T1087 · el diseño nuevo, detrás de un interruptor ----------
+   * KANBAN.disenoNuevo: true en la página de una app (las tres sobre Supabase, desde T1108, y el modo local) pone body.u-nuevo, de la que
+   * cuelgan sus estilos, y carga nucleo/diseno.js. Sin él, ni la clase ni el archivo: la app sale como siempre. */
+  var NUEVO = C.disenoNuevo === true;
+  function diseno() {
+    if (!NUEVO) return;
+    if (window.UDiseno) { window.UDiseno.marco(); return; }
+    if ($('n-diseno')) return; // ya se está cargando: al llegar, coge el marco que haya
+    var sc = document.createElement('script');
+    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=2';
+    sc.onload = function () { if (cred && window.UDiseno) window.UDiseno.marco(); };
+    sc.onerror = function () { sc.remove(); }; // sin él, buscar y filtrar siguen en su sitio de siempre
+    document.head.appendChild(sc);
+  }
+
   function plegar() {
     var p = document.body.classList.toggle('u-menu-plegado');
     this.setAttribute('aria-label', p ? 'Desplegar el menú' : 'Plegar el menú'); this.title = this.getAttribute('aria-label');
@@ -685,8 +815,12 @@
     alDia = !guardado;
     if (T && T.persona() !== copiaDe(c)) soltarTablas();  // T0275: otra persona, otra copia
     if (cerrarVersiones) cerrarVersiones(false);           // T0283: la ventana de novedades se va con el body; sin darla por vista
+    // T1085: si se repinta para la misma persona, sigue donde estaba; con otra (o tras salir), se olvida.
+    if (cred && copiaDe(cred) === copiaDe(c)) {
+      if (dejarSitio()) try { history.replaceState(Object.assign({}, history.state, { y: sitios[actual].y }), ''); } catch (e) {}
+    } else olvidarSitios();
     cred = c;
-    document.body.className = 'u u-con-barra' + (cred.como ? ' n-viendo-como' : '') + (sinPerfil() ? ' n-perfil-arriba' : '');
+    document.body.className = 'u u-con-barra' + (cred.como ? ' n-viendo-como' : '') + (sinPerfil() ? ' n-perfil-arriba' : '') + (NUEVO ? ' u-nuevo' : '');
     document.body.innerHTML = bandaDev(cred.dev) + htmlMenu() +
       '<div id="sx-panel">' + htmlComo() + htmlAviso() + '<header class="u-cab n-cab"><h1 id="n-titulo"></h1><span class="n-actualizando" id="n-actualizando" hidden>Actualizando…</span>' + // T0229
       (cred.buscar ? '<button type="button" class="n-lupa" data-n-buscar aria-label="Buscar en toda la app" title="Buscar en toda la app">' + ICONO_LUPA + '</button>' : '') + // T0685
@@ -700,6 +834,7 @@
     avisarVersiones();
     cifras();
     enDirectoTodo(); // T0777
+    diseno(); // T1087
     if (cred.buscar) setTimeout(function () { cargarBuscar().catch(function () {}); }, 1500); // T0685
   }
 
@@ -765,17 +900,22 @@
       return v ? v === yo : !!q.admin || (mias.sinNadie || []).indexOf(String(q.perfil || '')) >= 0;
     };
   }
+  function tablasCifra(c) { return [c].concat(c.mas || []).map(function (y) { return y.tabla; }); }
   function contarCifras(tabla) {
     if (!cred || !T) return;
     menu().forEach(function (s) {
       var c = s.cifra;
-      if (!c || (tabla && tabla !== c.tabla)) return;
-      var nom = nombreCifra(c.refs, T.fila ? function (t, id) { return T.fila(t, id); } : null), mia = miaCifra(c.mias, cred);
-      var n = T.filas(c.tabla).filter(function (f) { return Object.keys(c.donde || {}).every(function (k) { return f[k] === c.donde[k]; }) && mia(f) && cumpleCifra(f, c.si, c.dias, nom); }).length;
+      if (!c || (tabla && tablasCifra(c).indexOf(tabla) < 0)) return;
+      var ns = [c].concat(c.mas || []).map(function (y) { // T0808: y lo de «mas», sumado
+        var nom = nombreCifra(y.refs, T.fila ? function (t, id) { return T.fila(t, id); } : null), mia = miaCifra(y.mias, cred);
+        return (T.filas(y.tabla) || []).filter(function (f) { return Object.keys(y.donde || {}).every(function (k) { return f[k] === y.donde[k]; }) && mia(f) && cumpleCifra(f, y.si, y.dias, nom); }).length;
+      });
+      var n = ns.reduce(function (s2, x) { return s2 + x; }, 0);
+      var que = [c].concat(c.mas || []).map(function (y, i) { return ns[i] ? ns[i] + (y.que ? ' ' + y.que : '') : ''; }).filter(Boolean).join(' y ');
       var b = document.querySelector('[data-cifra="' + s.id + '"]');
       if (!b) return;
       b.textContent = n ? String(n) : ''; b.hidden = !n;
-      b.parentNode.title = s.titulo + (n ? ' · ' + n + (c.que ? ' ' + c.que : '') : '');
+      b.parentNode.title = s.titulo + (n ? ' · ' + que : '');
       b.parentNode.setAttribute('aria-label', b.parentNode.title);
     });
     cifraMas();
@@ -786,7 +926,7 @@
     menu().filter(function (s) { return s.cifra; }).forEach(function (s) {
       var c = s.cifra, t = tablas(), espera = 0;
       var refs = Object.keys(c.refs || {}).map(function (k) { return c.refs[k]; }); // T0751: para saber sus nombres
-      t.leer([c.tabla].concat(refs)).then(function () { contarCifras(c.tabla); }, function () {});
+      t.leer(tablasCifra(c).concat(refs)).then(function () { contarCifras(c.tabla); }, function () {});
       if (c.directo && c.directo.length && window.UG && typeof window.UG.enDirecto === 'function') {
         var d = window.UG.enDirecto(c.directo, function () {
           if (espera) return;
@@ -867,37 +1007,43 @@
         (nuevas ? ' <span class="n-nuevo">' + (nuevas === 1 ? 'nueva' : nuevas + ' nuevas') + '</span>' : '') + '</button></div>' : '') + '</section>';
   }
 
-  /** La ventana con las versiones publicadas y sus novedades, la más reciente arriba. Las no vistas, marcadas «Nueva».
-   *  T0751 · Al entrar (corta: true), si lo nuevo pasa de NOVEDADES_CORTA líneas, solo lo principal de la última y «Ver todas
-   *  las novedades», que abre la lista entera en la misma ventana. */
-  function verVersiones(corta) {
+  /** La ventana de novedades, igual al entrar y desde Perfil (T1083). Arriba, lo que no se ha visto aquí, marcado «Nueva»
+   *  (desde Perfil, sin nada nuevo, la última que trae novedades); las demás, plegadas en «Versiones anteriores». Si lo de
+   *  arriba pasa de NOVEDADES_CORTA líneas (T0751), solo lo principal y «Ver el resto de lo nuevo». Solo se mueve la lista:
+   *  la X arriba y «Entendido» abajo se ven siempre. */
+  function verVersiones() {
     if (!cred || !(cred.versiones || []).length || $('n-ver-velo')) return;
     var sv = sinVer(), nuevas = sv.map(function (x) { return x.v; }), antes = document.activeElement;
-    var resumen = corta ? novedadesCortas(sv) : null;
+    var reparto = repartoNovedades(cred.versiones, sv), resumen = novedadesCortas(reparto.arriba);
+    var ultima = cred.versiones[cred.versiones.length - 1];
     var velo = document.createElement('div');
-    velo.className = 'u-velo abierto'; velo.id = 'n-ver-velo';
-    function todas() {
-      return '<ol class="n-versiones">' + cred.versiones.map(function (x, k) {
-        var ns = x.novedades || [], primera = k === cred.versiones.length - 1;
-        return '<li><h3>Versión ' + texto(x.v) + (nuevas.indexOf(x.v) >= 0 ? ' <span class="n-nuevo">Nueva</span>' : '') +
-          (x.fecha ? ' <small>' + texto(x.fecha) + '</small>' : '') + '</h3>' +
-          (ns.length ? '<ul>' + ns.map(function (n) { return '<li>' + texto(n) + '</li>'; }).join('') + '</ul>'
-            : '<p class="u-nota">' + (primera ? 'Primera versión.' : 'Arreglos y mejoras por dentro: nada cambia en cómo se usa.') + '</p>') + '</li>';
+    velo.className = 'u-velo abierto n-nov-velo'; velo.id = 'n-ver-velo';
+    function lineas(ns) { return '<ul>' + ns.map(function (n) { return '<li>' + texto(n) + '</li>'; }).join('') + '</ul>'; }
+    function cabeza(x) {
+      return '<h3>Versión ' + texto(x.v) + (nuevas.indexOf(x.v) >= 0 ? ' <span class="n-nuevo">Nueva</span>' : '') +
+        (x.fecha ? ' <small>' + texto(x.fecha) + '</small>' : '') + '</h3>';
+    }
+    function lista(xs) {
+      return '<ol class="n-versiones">' + xs.map(function (x) {
+        var ns = x.novedades || [];
+        return '<li>' + cabeza(x) + (ns.length ? lineas(ns)
+          : '<p class="u-nota">' + (x === ultima ? 'Primera versión.' : 'Arreglos y mejoras por dentro: nada cambia en cómo se usa.') + '</p>') + '</li>';
       }).join('') + '</ol>';
     }
     function corto() {
-      var x = resumen.version;
-      return '<ol class="n-versiones"><li><h3>Versión ' + texto(x.v) + ' <span class="n-nuevo">Nueva</span>' + (x.fecha ? ' <small>' + texto(x.fecha) + '</small>' : '') + '</h3>' +
-        '<p class="u-nota">Lo principal:</p><ul>' + resumen.lineas.map(function (n) { return '<li>' + texto(n) + '</li>'; }).join('') + '</ul></li></ol>';
+      return '<ol class="n-versiones"><li>' + cabeza(resumen.version) + '<p class="u-nota">Lo principal:</p>' + lineas(resumen.lineas) + '</li></ol>';
     }
-    velo.innerHTML = '<div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="n-ver-t"><div class="n-ventana">' +
-      '<h2 id="n-ver-t">' + (nuevas.length ? 'Novedades' : 'Versiones') + '</h2>' +
-      '<div id="n-ver-lista">' + (resumen ? corto() : todas()) + '</div>' +
-      '<div class="n-botones">' + (resumen ? '<button type="button" class="u-btn" id="n-ver-todas">Ver todas las novedades (' + resumen.total + ')</button>' : '') +
-      '<button type="button" class="u-btn u-btn-accion" id="n-ver-cerrar">Entendido</button></div></div></div>';
+    var resto = resumen ? resumen.total - resumen.lineas.length : 0;
+    velo.innerHTML = '<div class="u-ventana n-nov" role="dialog" aria-modal="true" aria-labelledby="n-ver-t">' +
+      '<div class="n-nov-cab"><h2 id="n-ver-t">Novedades</h2><button type="button" class="n-perfil-x" id="n-ver-x" aria-label="Cerrar" title="Cerrar">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="n-nov-cuerpo"><div id="n-ver-lista">' + (resumen ? corto() : lista(reparto.arriba)) + '</div>' +
+      (resumen && resto > 0 ? '<button type="button" class="u-btn n-nov-resto" id="n-ver-todas">Ver el resto de lo nuevo (' + resto + ' más)</button>' : '') +
+      (reparto.plegadas.length ? '<details class="n-nov-antes"><summary>Versiones anteriores</summary>' + lista(reparto.plegadas) + '</details>' : '') +
+      '</div><div class="n-nov-pie"><button type="button" class="u-btn u-btn-accion" id="n-ver-cerrar">Entendido</button></div></div>';
     document.body.appendChild(velo);
-    if (resumen) $('n-ver-todas').onclick = function () {
-      $('n-ver-lista').innerHTML = todas();
+    if ($('n-ver-todas')) $('n-ver-todas').onclick = function () {
+      $('n-ver-lista').innerHTML = lista(reparto.arriba);
       this.parentNode.removeChild(this);
       $('n-ver-cerrar').focus();
     };
@@ -914,7 +1060,7 @@
     function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); } }
     document.addEventListener('keydown', tecla, true);
     cerrarVersiones = cerrar;
-    velo.addEventListener('click', function (e) { if (e.target === velo || e.target.id === 'n-ver-cerrar') cerrar(); });
+    velo.addEventListener('click', function (e) { if (e.target === velo || e.target.closest('#n-ver-cerrar, #n-ver-x')) cerrar(); });
     $('n-ver-cerrar').focus();
   }
 
@@ -1005,7 +1151,7 @@
 
   /** Al entrar: si hay novedades sin ver, la ventana se abre sola (una vez; viendo como otra persona, no). */
   function avisarVersiones() {
-    if (cred && !cred.como && sinVer().length) verVersiones(true);
+    if (cred && !cred.como && sinVer().length) verVersiones();
   }
 
   /* ---------- T0273 · entrar como otra persona ---------- */
@@ -1023,7 +1169,7 @@
   // que lo demás que se pega arriba quede debajo de ella.
   function tope() {
     if (obsTope) { obsTope.disconnect(); obsTope = null; }
-    var f = $('n-como'), c = document.querySelector('.n-cab');
+    var f = $('n-como') || (NUEVO && $('n-banda')), c = document.querySelector('.n-cab'); // T1087: o la banda de Local y DEV
     var poner = function () {
       var st = document.body.style, fija = c && window.getComputedStyle(c).position === 'sticky';
       if (f) st.setProperty('--tope', f.offsetHeight + 'px'); else st.removeProperty('--tope');
@@ -1113,9 +1259,13 @@
   /**
    * Abre una sección dentro del marco: título, menú, su JS (la primera vez) y su abrir(el, ctx). Con push, la apunta en la
    * URL; href, si el enlace lleva algo más para la sección (T0269: ?s=kanban&asignado=…).
+   * T1085: al volver a una sección, sigue donde se dejó (cuánto se había bajado y lo que ella recuerda: ctx.recordar). Un
+   * enlace que lleva algo más manda: esa vez no se pone nada de lo recordado.
    */
   function abrir(id, push, href) {
-    var s = seccion(id) || menu()[0], antes = actual;
+    var s = seccion(id) || menu()[0], antes = actual, yDeja = dejarSitio() ? sitios[antes].y : bajado();
+    soltarSitio();
+    var sitio = (!push || !conMas(href)) && sitios[s.id] || null;
     if (abierta && abierta.def && abierta.def.cerrar) { try { abierta.def.cerrar(); } catch (e) {} }
     abierta = null;
     oyentes[actual] = [];
@@ -1129,22 +1279,22 @@
     if (push) {
       // T0420: cuánto habías bajado donde estabas y de qué sección vienes, para que «atrás» (o «Volver a …» de la ficha de
       // una tarea abierta desde Para mí o Entregas) te deje donde estabas.
-      try { history.replaceState(Object.assign({}, history.state, { y: bajado() }), ''); } catch (e) {}
+      try { history.replaceState(Object.assign({}, history.state, { y: yDeja }), ''); } catch (e) {}
       history.pushState({ s: s.id, desde: antes && antes !== s.id ? antes : '' }, '', href && /^\?s=/.test(href) ? href : '?s=' + s.id.toLowerCase());
     }
-    var y = (!push && history.state && history.state.y) || 0;
+    var st = history.state || {}, y = (!push && st.y !== undefined ? st.y : sitio && sitio.y) || 0;
     window.scrollTo(0, 0); document.body.scrollTop = 0;
     // T0292: cada sección recibe un <main> nuevo, sin los oyentes que le pusieron las de antes (si no, un clic en otra
     // sección también lo atendía la anterior, y volver a una le duplicaba los suyos).
     var viejo = $('n-sec'), el = viejo.cloneNode(false);
     viejo.parentNode.replaceChild(el, viejo);
-    if (s.propia) { el.innerHTML = htmlPerfil(); perfilSecciones(); correosPerfil(); avisosPerfil(); return; }
+    if (s.propia) { el.innerHTML = htmlPerfil(); perfilSecciones(); correosPerfil(); avisosPerfil(); if (y) alSitio(s.id, y); return; }
     // T0229: mientras llega el JS de la sección, su esqueleto (una lista, lo más común); la hoja lo enseña pasados 150 ms.
     el.innerHTML = esqueleto('lista');
     cargar(s).then(function (def) {
       if (actual !== s.id) return;
       el.innerHTML = '';
-      abierta = { id: s.id, def: def };
+      abierta = { id: s.id, def: def, recuerda: [], sitio: sitio };
       def.abrir(el, ctxDe(s));
       if (y) alSitio(s.id, y);
     }, function () {
@@ -1153,15 +1303,94 @@
   }
 
   function bajado() { return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0; }
-  /** T0420 · Vuelve a bajar hasta y en cuanto la sección es lo bastante larga (pinta con lo guardado y luego trae lo último). */
+  /**
+   * T0420 · Vuelve a bajar hasta y en cuanto la sección es lo bastante larga (pinta con lo guardado y luego trae lo último).
+   * T1085: se coloca en el mismo momento en que la sección pinta (antes de que se vea), no cada cierto tiempo: así no salta
+   * cuando llega lo que tardaba. Si la lista es ahora más corta, se queda al final. En cuanto se toca la pantalla, se deja
+   * (el menú no cuenta: quien pasa deprisa por una sección que aún carga no pierde su sitio).
+   */
+  var yendo = null; // { y, soltar }: mientras se está volviendo al sitio
+  function soltarSitio() { if (yendo) yendo.soltar(); }
   function alSitio(id, y) {
-    var n = 0;
-    (function paso() {
-      if (actual !== id) return;
+    soltarSitio();
+    var puesto = 0, llega = false, reloj = 0, ob = null, el = $('n-sec'), gestos = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function soltar() {
+      clearTimeout(reloj);
+      if (ob) ob.disconnect();
+      gestos.forEach(function (g) { window.removeEventListener(g, gesto, true); });
+      window.removeEventListener('scroll', movido, true);
+      if (el) el.removeEventListener('load', poner, true);
+      yendo = null;
+    }
+    function gesto(e) { if (!(e.target && e.target.closest && e.target.closest('.sx'))) soltar(); }
+    function movido() { if (Math.abs(bajado() - puesto) > 2) soltar(); } // lo ha movido otro: la persona o la sección
+    function poner() {
+      if (actual !== id) { soltar(); return; }
       // T0722 (R49): en el iPhone quien se desplaza es body, no la ventana: se mueven los dos.
-      window.scrollTo(0, y); document.body.scrollTop = y;
-      if (Math.abs(bajado() - y) > 2 && ++n < 25) setTimeout(paso, 80);
-    })();
+      if (Math.abs(bajado() - y) > 2) { window.scrollTo(0, y); document.body.scrollTop = y; }
+      puesto = bajado();
+      // Ya está: un poco más, por si al llegar lo último se vuelve a pintar.
+      if (!llega && Math.abs(puesto - y) <= 2) { llega = true; clearTimeout(reloj); reloj = setTimeout(soltar, 3000); }
+    }
+    yendo = { y: y, soltar: soltar };
+    reloj = setTimeout(soltar, 30000);
+    if (window.MutationObserver && el) {
+      ob = new MutationObserver(poner);
+      ob.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style', 'open'] });
+    }
+    if (el) el.addEventListener('load', poner, true); // una foto que llega y alarga la lista
+    gestos.forEach(function (g) { window.addEventListener(g, gesto, { capture: true, passive: true }); });
+    window.addEventListener('scroll', movido, true);
+    poner();
+  }
+
+  /* ---------- T1085 · el sitio de cada sección ---------- */
+
+  /** Apunta dónde se deja la sección abierta (una vez). Si aún no había cargado, se queda lo que ya se sabía. → si lo ha apuntado. */
+  function dejarSitio() {
+    var a = abierta, propia = !a && (seccion(actual) || {}).propia;
+    if (!$('n-sec') || (!a && !propia) || (a && a.dejada)) return false;
+    var g = [];
+    if (a) {
+      a.dejada = true;
+      a.recuerda.forEach(function (r) {
+        var o = {};
+        r.claves.forEach(function (k) { if (r.de[k] !== undefined) o[k] = r.de[k]; });
+        try { g.push(JSON.parse(JSON.stringify(o))); } catch (e) { g.push({}); }
+      });
+    }
+    sitios[actual] = { y: yendo ? yendo.y : bajado(), guardado: g };
+    return true;
+  }
+  function olvidarSitios() {
+    sitios = {};
+    soltarSitio();
+    // Ni «atrás» ni volver a cargar bajan a donde estaba la persona de antes (al abrir la app no hay nadie antes: se queda).
+    if (cred && history.state && history.state.y) try { history.replaceState(Object.assign({}, history.state, { y: 0 }), ''); } catch (e) {}
+    if (abierta) abierta.dejada = true; // lo de la persona de antes no se apunta al cerrarla
+  }
+  /** ctx.recordar: pone en «de» lo que esta sección recordó con esas claves y lo vuelve a apuntar al salir. → si había algo. */
+  function recordar(id, de, claves) {
+    if (!abierta || abierta.id !== id) return false;
+    var antes = abierta.sitio && abierta.sitio.guardado[abierta.recuerda.length];
+    abierta.recuerda.push({ de: de, claves: claves });
+    if (!antes) return false;
+    // Una copia: lo que la sección cambie después no toca lo apuntado.
+    Object.assign(de, JSON.parse(JSON.stringify(antes)));
+    return true;
+  }
+  /** ¿El enlace lleva algo más que la sección (?s=equipos&ficha=…)? */
+  function conMas(href) {
+    var n = 0;
+    new URLSearchParams(String(href || '').replace(/^[^?]*/, '').replace(/#.*$/, '')).forEach(function (v, k) { if (k !== 's') n++; });
+    return n > 0;
+  }
+  /** Tocar en el menú la sección en la que ya se está: al principio, con movimiento (sin él si el móvil pide menos). */
+  function alPrincipio() {
+    soltarSitio();
+    var o = { top: 0, behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' };
+    window.scrollTo(o);
+    if (document.body.scrollTo) document.body.scrollTo(o); // en el iPhone se desplaza body
   }
 
   /** El JS de una sección, una vez. */
@@ -1198,6 +1427,8 @@
    *   deja (en qué iniciativas es responsable). La que manda sigue siendo la base.
    * - ocultar (T0650): lo que su perfil no ve (config.json · nucleo.ocultar): { tablas, refs: { TABLA: [columnas] }, filas: { TABLA:
    *   { COLUMNA: [valores] } } } o null. La sección no pide esas tablas, no enseña esas columnas ni ofrece esos valores; el motor no las da.
+   * - recordar(objeto, claves) (T1085): lo que la sección quiere encontrar igual al volver a ella (su filtro, su orden, lo
+   *   buscado): pone en el objeto lo de la última vez y lo apunta al salir. Solo mientras la app está abierta.
    * - desde y volver() (T0420): la sección de la que se viene con un enlace ({ id, titulo } o null) y volver a ella como estaba.
    */
   function ctxDe(s) {
@@ -1219,6 +1450,8 @@
       // T0420: la sección de la que vienes ({ id, titulo }, o null si se ha entrado directo) y volver a ella como estaba.
       desde: (function () { var d = history.state && history.state.desde, x = d && seccion(d); return x ? { id: x.id, titulo: x.titulo } : null; })(),
       volver: function () { history.back(); },
+      recordar: function (de, claves) { return recordar(s.id, de, claves); }, // T1085
+      disenoNuevo: NUEVO, // T1087
       alDia: function () { return alDia; }, // T0749: si el menú (secciones) ya lo ha dicho el motor en esta carga
       correo: cred.correo || '', secciones: todas().map(function (x) {
         if (x.enPerfil) return { id: x.id, titulo: x.titulo, icono: x.icono || '', enPerfil: true };
@@ -1283,12 +1516,19 @@
   }
 
   var tAviso = 0;
-  function aviso(t) {
+  /** deshacer (T1103): una función; el aviso lleva entonces su botón «Deshacer» y se queda 8 segundos. */
+  function aviso(t, deshacer) {
     var a = $('n-aviso');
     if (!a) return;
     a.textContent = t; a.hidden = false;
+    if (typeof deshacer === 'function') {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Deshacer';
+      b.onclick = function () { a.hidden = true; deshacer(); };
+      a.appendChild(b);
+    }
     clearTimeout(tAviso);
-    tAviso = setTimeout(function () { a.hidden = true; }, 5000);
+    tAviso = setTimeout(function () { a.hidden = true; }, typeof deshacer === 'function' ? 8000 : 5000);
   }
 
   /** T0644 · Si quien ha entrado personaliza esta sección (Listado: quien administra o su perfil en PERSONALIZAN). Lo usan el
@@ -1570,12 +1810,13 @@
     });
     return cargaBuscar;
   }
-  function buscar() {
+  /** q (T1087): lo que ya se había escrito en el buscador de la sección. */
+  function buscar(q) {
     if (!cred || !cred.buscar) return;
     var b = cred.buscar;
     cargarBuscar().then(function () {
       verMas(false);
-      window.UBuscar.abrir({ grupos: b.grupos, texto: b.texto || '', placeholder: b.placeholder || '', tablas: tablas(), ocultar: cred.ocultar || null,
+      window.UBuscar.abrir({ q: q || '', grupos: b.grupos, texto: b.texto || '', placeholder: b.placeholder || '', tablas: tablas(), ocultar: cred.ocultar || null,
         secciones: todas().map(function (s) { return { id: s.id, titulo: s.titulo, icono: s.icono || ICONO_SECCION }; }) });
     }, function () { aviso('No se ha podido abrir la búsqueda. Comprueba la conexión y vuelve a probar.'); });
   }
@@ -1587,7 +1828,8 @@
     if (e.target.closest && e.target.closest('#n-sx-mas')) { verMas($('n-sx-mas').getAttribute('aria-expanded') !== 'true'); return; }
     verMas(false);
     // T0273: «Entrar como otra persona» (en Perfil) y «Volver a mi cuenta» (franja y Perfil), estén donde estén.
-    if (e.target.closest && e.target.closest('[data-n-buscar]')) { buscar(); return; } // T0685
+    var bq = e.target.closest && e.target.closest('[data-n-buscar]');
+    if (bq) { buscar(bq.getAttribute('data-n-buscar')); return; } // T0685
     var b = e.target.closest && e.target.closest('[data-n-como], [data-n-volver], [data-n-versiones]');
     if (b && cred) { e.preventDefault(); if (b.hasAttribute('data-n-volver')) volver(); else if (b.hasAttribute('data-n-versiones')) verVersiones(); else verComo(); return; }
     var a = e.target.closest && e.target.closest('a[data-sx]');
@@ -1595,6 +1837,9 @@
     e.preventDefault();
     // T0415: sin Perfil en el menú, el Perfil del marco es una ventana, no una sección.
     if (a.getAttribute('data-sx') === 'PERFIL' && sinPerfil() && (seccion('PERFIL') || {}).propia) { verPerfil(); return; }
+    // T1085: la sección en la que ya se está, tocada en el menú, sube al principio (si no llegó a cargar, se vuelve a abrir).
+    var ya = a.getAttribute('data-sx') === actual && a.closest('.sx') && !conMas(a.getAttribute('href'));
+    if (ya && (abierta || (seccion(actual) || {}).propia)) { alPrincipio(); return; }
     abrir(a.getAttribute('data-sx'), true, a.getAttribute('href'));
   });
   // T0685: ⌘K (Ctrl+K fuera del Mac) abre la búsqueda desde cualquier sección.
@@ -1739,7 +1984,7 @@
       var o = dir && b._col === col ? (dir > 0 ? 'ascending' : 'descending') : '';
       if (o) th.setAttribute('aria-sort', o); else th.removeAttribute('aria-sort');
       b.classList.toggle('u-ord-on', !!o);
-      b.lastChild.textContent = o === 'ascending' ? '↑' : (o === 'descending' ? '↓' : '↕');
+      b.lastChild.innerHTML = icono(o === 'ascending' ? 'sube' : (o === 'descending' ? 'baja' : 'ordenar'));
     });
   }
   /** Las filas de la tabla, por trozos, en el orden de la sección; y el orden guardado, otra vez. Si en ningún grupo hay tres
@@ -1774,7 +2019,7 @@
       var th = x[0], b = document.createElement('button');
       b.type = 'button'; b.className = 'u-ord'; b._col = x[1]; b.title = 'Ordenar por ' + x[2].toLowerCase();
       while (th.firstChild) b.appendChild(th.firstChild);
-      var f = document.createElement('span'); f.className = 'u-ord-f'; f.setAttribute('aria-hidden', 'true'); f.textContent = '↕';
+      var f = document.createElement('span'); f.className = 'u-ord-f'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = icono('ordenar');
       b.appendChild(f); th.appendChild(b);
     });
     filasDe(tb);

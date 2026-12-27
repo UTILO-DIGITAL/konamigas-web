@@ -99,6 +99,10 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .u-btn-claro { background: var(--color-fondo); color: var(--color-principal-oscuro); border-color: var(--color-fondo); }
 .u .u-btn-texto { border-color: transparent; padding: 0 var(--e2); text-decoration: underline; }
 .u .u-btn-icono { width: 44px; padding: 0; }
+/* T1084 · Los iconos que van con el texto (nucleo.js, UN.icono): del tamaño de su letra, también dentro de un botón. El «hecho»
+   de los ::before y ::after, con --ico-ok de máscara: toma el color de la letra. */
+.u { --ico-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E"); }
+.u .u-ic { width: 1em; height: 1em; flex: none; vertical-align: -.125em; }
 .u .u-btn svg, .u .u-icono { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
   stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -144,6 +148,7 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .u-aviso { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--e5) + env(safe-area-inset-bottom, 0px));
   z-index: 70; max-width: calc(100% - var(--e6)); padding: var(--e3) var(--e4); border-radius: var(--radio);
   background: var(--color-texto); color: var(--color-fondo); font: 600 var(--letra-m) / 1.4 var(--fuente-texto); box-shadow: var(--sombra-flota); }
+.u .u-aviso > button { min-height: 44px; margin: calc(-1 * var(--e2)) calc(-1 * var(--e2)) calc(-1 * var(--e2)) var(--e2); padding: 0 var(--e2); border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ---------- Ventanas (lo único que flota lleva sombra) ---------- */
 .u .u-velo { position: fixed; inset: var(--tope, 0px) 0 0; z-index: 60; background: var(--color-velo); display: none;
@@ -422,6 +427,26 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .n-versiones ul { margin: 0; padding-left: 1.2em; }
 .u .n-versiones ul li + li { margin-top: var(--e1); }
 .u .n-versiones .u-nota { margin: 0; }
+/* T1083 · La ventana de novedades: solo se mueve la lista; la X arriba y «Entendido» abajo, siempre a la vista. En el móvil, sale
+   desde abajo. Lo ya visto, plegado en «Versiones anteriores». */
+.u .u-ventana.n-nov { display: flex; flex-direction: column; max-height: 88vh; max-height: 88dvh; }
+.u .n-nov-cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e3) var(--e2) var(--e2) var(--e4); }
+.u .n-nov-cab h2 { margin: 0; font-size: var(--letra-g); }
+.u .n-nov-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--e4) var(--e3); }
+.u .n-nov-resto { margin-top: var(--e3); }
+.u .n-nov-antes { margin-top: var(--e3); border-top: 1px solid var(--color-linea); }
+.u .n-nov-antes > summary { list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--e2); font-weight: 600; }
+.u .n-nov-antes > summary::-webkit-details-marker { display: none; }
+.u .n-nov-antes > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+.u .n-nov-antes[open] > summary::after { transform: rotate(-135deg); }
+.u .n-nov-antes .n-versiones > li:first-child { border-top: 1px solid var(--color-linea); padding-top: var(--e3); }
+.u .n-nov-pie { flex: none; padding: var(--e3) var(--e4) calc(var(--e4) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-linea); }
+.u .n-nov-pie .u-btn { width: 100%; }
+@media (max-width: 640px) {
+  .u .u-velo.n-nov-velo { align-items: flex-end; }
+  .u .u-velo.n-nov-velo > .u-ventana.n-nov { min-height: 0; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .u .n-nov-antes > summary::after { transition: none; } }
 /* Una lista partida en varias tablas (por grupos) con las mismas columnas en todas: la primera, fija. */
 .u .n-tabla-2 { table-layout: fixed; }
 .u .n-tabla-2 th:first-child { width: 42%; }
@@ -614,7 +639,7 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .eco-pasos { list-style: none; margin: 0 0 var(--e4); padding: 0; }
 .u .eco-pasos li { display: flex; justify-content: space-between; gap: var(--e2); padding: var(--e2) 0; border-bottom: 1px solid var(--color-linea); }
 .u .eco-pasos li::before { content: "·"; width: 18px; flex: none; }
-.u .eco-pasos li.eco-ya::before { content: "✓"; color: var(--color-principal); font-weight: 700; }
+.u .eco-pasos li.eco-ya::before { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; background: currentColor; -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; width: 14px; height: 14px; margin: 3px 4px 0 0; color: var(--color-principal); }
 .u .eco-pasos li:not(.eco-ya) { color: var(--color-suave); }
 .u .eco-pasos li > span:first-of-type { flex: 1; }
 /* T0739 · Lo que lleva un pedido: cada tela con sus metros y su taller, y a la derecha cómo va su envío. */
@@ -696,6 +721,32 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .eco-trim-ano { flex: 0 0 120px; }
 .u .eco-gest-ret { margin: 0 0 var(--e2); font-size: var(--letra-m); }
 .u .eco-gest-bot { margin: var(--e2) 0 var(--e1); }
+/* T1078 · Mandar el trimestre a la gestoría: la caja con lo mandado y lo que ha cambiado, lo que falta y su ventana */
+.u .eco-envio { margin: 0 0 var(--e3); padding: var(--e3); border: 1px solid var(--color-linea); border-radius: var(--radio); background: var(--color-superficie); }
+.u .eco-envio h2 { margin: 0; font: 700 var(--letra-m) / 1.3 var(--fuente-texto); }
+.u .eco-envio > .u-nota { margin: var(--e1) 0 0; overflow-wrap: anywhere; }
+.u .eco-envio-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e1) var(--e2); }
+.u .eco-envio-est { padding: 1px var(--e2); border: 1px solid currentColor; border-radius: 99px; color: var(--color-bien); font-size: var(--letra); font-weight: 700; }
+.u .eco-envio-est.eco-cambia { color: var(--estado-pr); }
+.u .eco-envio-cam { margin: var(--e2) 0 0; padding: var(--e2) 0 0; border-top: 1px solid var(--color-linea); font-size: var(--letra); }
+.u .eco-envio-cam ul { margin: var(--e1) 0 0; padding-left: 1.2em; }
+.u .eco-envio .eco-rf:first-of-type { border-top: 0; }
+.u .eco-envio .eco-rf > span:last-child { text-align: right; }
+.u .eco-envio .eco-envio-ir { padding-left: 0; }
+.u .eco-envio-a { margin: 0; overflow-wrap: anywhere; }
+.u .eco-envio-arch { display: grid; gap: var(--e1); padding: var(--e2) 0; border: 1px solid var(--color-linea); border-width: 1px 0; font-size: var(--letra); }
+.u .eco-envio-arch > div { display: flex; justify-content: space-between; gap: var(--e2); }
+.u .eco-envio-arch b { min-width: 0; overflow-wrap: anywhere; }
+.u .eco-envio-arch span { flex: none; color: var(--color-suave); }
+.u .eco-envio-avi { margin: 0; padding: var(--e2) var(--e3); border-left: 4px solid var(--estado-pr); background: var(--color-bloque); font-size: var(--letra); }
+.u .eco-envio-pre { margin: var(--e1) 0 0; overflow-wrap: anywhere; }
+/* T1096 · Los tres pasos para enviarlo desde su correo */
+.u .eco-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.u .eco-pasos > li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--e2); padding: var(--e3) 0; border: solid var(--color-linea); border-width: 1px 0 0; counter-increment: paso; }
+.u .eco-pasos > li::before { content: counter(paso); color: var(--color-suave); font-weight: 700; }
+.u .eco-pasos b, .u .eco-pasos p { overflow-wrap: anywhere; }
+.u .eco-pasos p { margin: 0 0 var(--e2); }
+.u .eco-pasos .u-btn-texto:not(.n-botones *), .u .eco-pasos + .u-error + .n-botones .u-btn-texto { padding-left: 0; }
 .u .u-campo input.eco-imp { font-size: var(--letra-g); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .u .eco-opc { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--color-suave); }
 /* T0689 · Con o sin IVA: un botón de texto debajo del importe (la casilla va escondida) */
@@ -855,3 +906,46 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .pd-r { margin-top: var(--e2); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-bloque); font-size: var(--letra);
   white-space: pre-wrap; overflow-wrap: anywhere; }
 .u .pd-r b { display: block; font-size: var(--letra-p); color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; }
+
+/* ---------- T1086 · La fila común de una lista (UN.fila, nucleo.js) ----------
+ * Igual en Konamigas, Telas y Utilo: imagen, nombre, una línea y un dato a la derecha. El nombre y la cifra que manda, en
+ * peso medio (500, que las tres marcas cargan) y lo demás en normal: así la pantalla no pesa toda igual; el rojo, solo en lo atrasado. Las listas (.u-fs) van en una superficie con
+ * una línea fina entre filas. En el ordenador, las tablas siguen siendo tablas, con la misma jerarquía. */
+.u .u-f { display: flex; align-items: center; gap: var(--e3); width: 100%; min-width: 0; text-align: left; font: 400 var(--letra-m) / 1.35 var(--fuente-texto); color: var(--color-texto); }
+.u .u-f-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; }
+.u .u-f-i > img, .u .li-fila .u-f-i > .li-t-img, .u .li-fila .u-f-i > .li-nofoto { position: static; margin: 0; width: 40px; height: 40px; border: 0; border-radius: var(--radio-peq); object-fit: cover; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-texto) 10%, transparent); }
+.u .u-f-sin { border-radius: var(--radio-peq); background: var(--color-fondo); box-shadow: inset 0 0 0 1px var(--color-linea); }
+.u .u-f-t { flex: 1 1 auto; min-width: 0; display: block; }
+.u .u-f-n { font-weight: 500; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.u .u-f-l { display: block; font-size: var(--letra); color: var(--color-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u .u-f-l > span:not(:last-child) { margin-right: 10px; }
+.u .u-f-d { flex: none; max-width: 45%; display: inline-flex; flex-direction: column-reverse; align-items: flex-end; text-align: right; white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; }
+.u .u-f-d small { font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
+.u .u-f-d.u-f-tarde, .u .u-f-d.u-f-tarde small { color: var(--color-error); }
+.u .u-f-d.u-f-suave { color: var(--color-suave); font-weight: 400; }
+.u .u-tabla tbody td.u-tabla-t, .u .u-tabla .u-f-n { font-weight: 500; }
+.u .u-tabla .u-f { font-size: inherit; }
+.u .u-tabla .u-f-d { max-width: none; }
+.u .u-tabla .u-f-l { font-size: var(--letra-p); }
+/* Listado en el móvil: la fila es un botón; el estado va en la línea, con su punto y sin píldora. */
+.u .li-fila { display: block; width: 100%; min-height: 64px; padding: 10px var(--e4); border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.u .li-fila:focus-visible { outline: 2px solid var(--color-accion); outline-offset: -2px; }
+.u .li-fila .u-f-l .u-chip { height: auto; min-height: 0; padding: 0; background: none; border: 0; font: inherit; line-height: inherit; vertical-align: baseline; }
+.u .li-fila .u-f-l .u-chip { display: inline; }
+.u .li-fila .u-f-l .u-chip::before { display: inline-block; margin-right: 6px; vertical-align: .1em; }
+.u .li-fila .u-f-l .li-cuando-1, .u .li-fila .u-f-l .li-fecha-d { display: inline; margin: 0; font-size: inherit; }
+.u .li-fila .u-f-l .li-cuando-1 + .li-fecha-d::before { content: ", "; }
+.u .li-fila .li-fecha { font-weight: 400; }
+.u .li-fila .u-f-l .li-marcas { display: inline; margin: 0; }
+.u .li-fila .u-f-l { white-space: normal; } /* en Telas, nada cortado con «…»: si no cabe, baja de renglón (T-05) */
+.u .li-fila .u-f-l .li-aviso { font-weight: 400; font-size: inherit; margin-right: 10px; }
+.u .li-fila .u-f-l .li-aviso + .li-aviso::before { content: none; }
+.u .li-fila .li-sub { font-size: var(--letra-p); }
+.u .li-t-pa .li-fila .u-f-n { padding-right: 92px; -webkit-line-clamp: 3; }
+.u li.li-t-ctx .li-fila { padding-bottom: 40px; }
+@media (max-width: 639px) {
+  /* El círculo de «hecha» es la imagen de la tarea: centrado en su sitio, a la altura del nombre. */
+  .u .li-grupo li.li-t-rap.li-t-ci > .li-circ { left: calc(var(--e4) + 8px); }
+  .u .li-grupo li.li-t-rap.li-t-ctx > .li-ctx-b { left: var(--e4); }
+  .u .li-grupo li.li-t-rap.li-t-ci.li-t-ctx > .li-ctx-b { left: calc(var(--e4) + 40px + var(--e3)); }
+}

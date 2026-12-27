@@ -34,6 +34,7 @@ konamigas/secciones/temporada.js
 konamigas/secciones/verarea.js
 nucleo/acceso-supabase.js
 nucleo/buscar.js
+nucleo/diseno.js
 nucleo/elegir.js
 nucleo/nucleo.js
 nucleo/publica-supabase.js
