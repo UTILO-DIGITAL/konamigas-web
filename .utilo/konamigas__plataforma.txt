@@ -9,11 +9,15 @@ estilos/nucleo-2.css
 estilos/nucleo.css
 index.html
 kanban4/tablas.js
+konamigas/cabecera.css
+konamigas/cabecera.js
 konamigas/camiseta.js
 konamigas/direcciones.js
+konamigas/entrada.js
 konamigas/icono-180.png
 konamigas/icono-192.png
 konamigas/icono-512.png
+konamigas/logotipo.svg
 konamigas/marca.css
 konamigas/plataforma/index.html
 konamigas/plataforma/manifest.webmanifest
