@@ -497,7 +497,18 @@
 
   /* ---------- pantallas de carga y de entrada ---------- */
 
-  function pantalla(html) { document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>'; }
+  /** T1137 · KANBAN.entrada: el nombre de lo que una web pone en su pantalla de entrar (window[nombre], cargado antes que este
+   *  archivo): { textos(frase) → la frase en otro idioma ('' si no la tiene), montar() → pone su cabecera, alCambiar(f) → f, al
+   *  cambiar de idioma }. Sin él (Telas, Utilo), la entrada es la de siempre. */
+  var ENT = (C.entrada && window[C.entrada]) || null, otraVez = null;
+  function te(s, o) {
+    return String((ENT && ENT.textos(s)) || s).replace(/\{([A-Z]+)\}/g, function (x, k) { return o && o[k] != null ? o[k] : x; });
+  }
+  if (ENT) ENT.alCambiar(function () { if ($('n-entrar') && otraVez) otraVez(); });
+  function pantalla(html) {
+    document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>';
+    if (ENT && $('n-entrar')) ENT.montar();
+  }
   function cargando(msg) { pantalla('<div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>' + texto(msg || 'Cargando…') + '</p></div>'); }
   function falloPantalla(msg) {
     // T0948: sin onclick en línea (la CSP de la página no lo deja).
@@ -555,45 +566,47 @@
       guardar(c); borrarComo(); marco(c);
     }
     function paso1(msg) {
-      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(titulo) + '</h1>' +
-        '<p class="kz-ayuda">' + texto(ant.persona ? 'Hola, ' + ant.persona.split(' ')[0] + '. Te enviamos un código a tu correo para volver a entrar.' :
-          'Escribe tu correo y te enviamos un código para entrar. Sin contraseñas.') + '</p>' +
-        '<form id="n-f-correo" class="kz-form" novalidate><label>Tu correo<input type="email" id="n-correo" autocomplete="email" inputmode="email" ' +
+      otraVez = function () { var i = $('n-correo'); if (i) correo = i.value; paso1(''); }; // T1137: en otro idioma, con el correo escrito
+      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(te(titulo)) + '</h1>' +
+        '<p class="kz-ayuda">' + texto(ant.persona ? te('Hola, {N}. Te enviamos un código a tu correo para volver a entrar.', { N: ant.persona.split(' ')[0] }) :
+          te('Escribe tu correo y te enviamos un código para entrar. Sin contraseñas.')) + '</p>' +
+        '<form id="n-f-correo" class="kz-form" novalidate><label>' + te('Tu correo') + '<input type="email" id="n-correo" autocomplete="email" inputmode="email" ' +
           'autocapitalize="off" spellcheck="false" value="' + texto(correo) + '" required></label>' +
-        '<button type="submit" class="u-btn u-btn-accion">Enviarme un código</button></form>' +
-        (conGoogle ? '<p class="kz-o">o</p><button type="button" class="u-btn" id="n-google">' + (ant.persona ? 'Continuar con Google' : 'Entrar con Google') + '</button>' : '') +
-        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(msg || '') + '</p></div>');
+        '<button type="submit" class="u-btn u-btn-accion">' + te('Enviarme un código') + '</button></form>' +
+        (conGoogle ? '<p class="kz-o">' + te('o') + '</p><button type="button" class="u-btn" id="n-google">' + te(ant.persona ? 'Continuar con Google' : 'Entrar con Google') + '</button>' : '') +
+        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p></div>');
       var f = $('n-f-correo'), b = f.querySelector('button'), i = $('n-correo');
       f.onsubmit = function (e) {
         e.preventDefault();
-        b.disabled = true; b.textContent = 'Enviando…'; $('n-aviso-entrar').textContent = '';
+        b.disabled = true; b.textContent = te('Enviando…'); $('n-aviso-entrar').textContent = '';
         window.UG.pedirCodigo(i.value).then(function (c) { correo = c; paso2(''); }, function (x) {
-          b.disabled = false; b.textContent = 'Enviarme un código'; $('n-aviso-entrar').textContent = x.message; i.focus();
+          b.disabled = false; b.textContent = te('Enviarme un código'); $('n-aviso-entrar').textContent = te(x.message); i.focus();
         });
       };
       if (conGoogle) {
         var g = $('n-google');
         g.onclick = function () {
-          g.disabled = true; g.textContent = 'Entrando…';
+          g.disabled = true; g.textContent = te('Entrando…');
           window.UG.entrar().then(function () { return entrar(); }).then(listo, function (x) {
-            g.disabled = false; g.textContent = ant.persona ? 'Continuar con Google' : 'Entrar con Google';
-            $('n-aviso-entrar').textContent = window.UN.enClaro(x);
+            g.disabled = false; g.textContent = te(ant.persona ? 'Continuar con Google' : 'Entrar con Google');
+            $('n-aviso-entrar').textContent = te(window.UN.enClaro(x));
           });
         };
       }
       (i.value ? b : i).focus();
     }
     function paso2(msg) {
+      otraVez = function () { paso2(''); };
       var dev = !!ini.nucleo.dev;
-      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(titulo) + '</h1>' +
-        '<p class="kz-ayuda">Te hemos enviado un código a <strong>' + texto(correo) + '</strong>. Escríbelo aquí: caduca en 10 minutos.</p>' +
-        '<form id="n-f-codigo" class="kz-form" novalidate><label>Código<input type="text" id="n-codigo" class="kz-codigo" inputmode="numeric" ' +
+      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(te(titulo)) + '</h1>' +
+        '<p class="kz-ayuda">' + te('Te hemos enviado un código a {C}. Escríbelo aquí: caduca en 10 minutos.', { C: '<strong>' + texto(correo) + '</strong>' }) + '</p>' +
+        '<form id="n-f-codigo" class="kz-form" novalidate><label>' + te('Código') + '<input type="text" id="n-codigo" class="kz-codigo" inputmode="numeric" ' +
           'autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></label>' +
-        '<button type="submit" class="u-btn u-btn-accion">Entrar</button></form>' +
-        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(msg || '') + '</p>' +
-        '<p class="kz-ayuda">¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: pídeselo a quien te dio de alta.</p>' +
-        '<div class="kz-otros"><button type="button" class="u-btn" id="n-otro">Enviarme otro código</button>' +
-        '<button type="button" class="u-btn" id="n-cambiar">Usar otro correo</button></div>' +
+        '<button type="submit" class="u-btn u-btn-accion">' + te('Entrar') + '</button></form>' +
+        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p>' +
+        '<p class="kz-ayuda">' + te('¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: pídeselo a quien te dio de alta.') + '</p>' +
+        '<div class="kz-otros"><button type="button" class="u-btn" id="n-otro">' + te('Enviarme otro código') + '</button>' +
+        '<button type="button" class="u-btn" id="n-cambiar">' + te('Usar otro correo') + '</button></div>' +
         (dev ? '<button type="button" class="u-btn" id="n-buzon">Ver el buzón de pruebas</button><div id="n-buzon-ver" class="kz-buzon" hidden></div>' : '') +
         '</div>');
       var f = $('n-f-codigo'), b = f.querySelector('button'), i = $('n-codigo');
@@ -607,20 +620,20 @@
       };
       f.onsubmit = function (e) {
         if (e && e.preventDefault) e.preventDefault();
-        b.disabled = true; b.textContent = 'Entrando…'; $('n-aviso-entrar').textContent = '';
+        b.disabled = true; b.textContent = te('Entrando…'); $('n-aviso-entrar').textContent = '';
         window.UG.entrarConCodigo(correo, i.value).then(function () { return entrar(); }).then(listo, function (x) {
-          b.disabled = false; b.textContent = 'Entrar';
-          $('n-aviso-entrar').textContent = window.UN.enClaro(x);
+          b.disabled = false; b.textContent = te('Entrar');
+          $('n-aviso-entrar').textContent = te(window.UN.enClaro(x));
           i.select(); i.focus();
         });
       };
       $('n-otro').onclick = function () {
         var o = $('n-otro');
-        o.disabled = true; o.textContent = 'Enviando…';
+        o.disabled = true; o.textContent = te('Enviando…');
         window.UG.pedirCodigo(correo).then(function () {
-          o.textContent = 'Enviado: mira tu correo'; $('n-aviso-entrar').textContent = '';
-          setTimeout(function () { if ($('n-otro')) { o.disabled = false; o.textContent = 'Enviarme otro código'; } }, 30000);
-        }, function (x) { o.disabled = false; o.textContent = 'Enviarme otro código'; $('n-aviso-entrar').textContent = x.message; });
+          o.textContent = te('Enviado: mira tu correo'); $('n-aviso-entrar').textContent = '';
+          setTimeout(function () { if ($('n-otro')) { o.disabled = false; o.textContent = te('Enviarme otro código'); } }, 30000);
+        }, function (x) { o.disabled = false; o.textContent = te('Enviarme otro código'); $('n-aviso-entrar').textContent = te(x.message); });
       };
       $('n-cambiar').onclick = function () { paso1(''); };
       if (dev) {
@@ -732,6 +745,8 @@
     icono: icono,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
     confirmar: function (o) { return confirmar(o); },
+    /** T1154 · La hoja para elegir un día, con atajos, calendario y una nota (ver elegirDia, abajo). */
+    elegirDia: function (o) { return elegirDia(o); },
     /** T1006 · Un fallo dicho para quien usa la app (ver fallo, arriba): lo técnico no se enseña, se dice qué hacer. */
     fallo: function (e) { return fallo(e, aQuienAvisar()); },
     /** T1130 · El texto de un error, en claro y sin su prefijo, para pintarlo en la página (el aviso de abajo ya lo hace solo). */
@@ -894,6 +909,30 @@
     b.textContent = n ? String(n) : ''; b.hidden = !n;
   }
 
+  /* ---------- La app instalada en el iPhone: se desplaza el body ----------
+   * Si se desplaza la página (html), iOS a veces deja lo fijo (la barra de abajo, el «+», la cabecera) donde estaba antes de
+   * moverse, en mitad de la lista. Con html quieto no puede (como en T0224). Solo instalada: en Safari sigue desplazándose la
+   * página, para que esconda sus barras y tocar la hora suba (T0723). html.n-fija lleva los estilos (nucleo.css) y, con la app
+   * abierta, window.scrollTo, window.scrollY y document.scrollingElement son los del body: las secciones no tienen que saberlo. */
+  function fijarPagina() {
+    if (typeof navigator === 'undefined' || navigator.standalone !== true || Math.min(screen.width, screen.height) >= 700) return; // standalone: solo existe en iOS
+    var raiz = document.documentElement, irA = window.scrollTo, mover = window.scrollBy;
+    function conBarra() { return !!document.body && document.body.classList.contains('u-con-barra'); }
+    raiz.classList.add('n-fija');
+    window.scrollTo = function () { if (conBarra()) document.body.scrollTo.apply(document.body, arguments); else irA.apply(window, arguments); };
+    window.scrollBy = function () { if (conBarra()) document.body.scrollBy.apply(document.body, arguments); else mover.apply(window, arguments); };
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function () { return (conBarra() ? document.body : raiz).scrollTop; } });
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, get: function () { return conBarra() ? document.body : raiz; } });
+    // Para que el teclado no tape el campo, iOS sube también html, y a veces no lo baja al esconderlo.
+    document.addEventListener('focusout', function () {
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (conBarra() && raiz.scrollTop && !(a && a.matches('input, textarea, select, [contenteditable]'))) irA.call(window, 0, 0);
+      }, 100);
+    });
+  }
+  fijarPagina();
+
   /* ---------- T1087 · el diseño nuevo, detrás de un interruptor ----------
    * KANBAN.disenoNuevo: true en la página de una app (las tres sobre Supabase, desde T1108, y el modo local) pone body.u-nuevo, de la que
    * cuelgan sus estilos, y carga nucleo/diseno.js. Sin él, ni la clase ni el archivo: la app sale como siempre. */
@@ -903,7 +942,7 @@
     if (window.UDiseno) { window.UDiseno.marco(); return; }
     if ($('n-diseno')) return; // ya se está cargando: al llegar, coge el marco que haya
     var sc = document.createElement('script');
-    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=3';
+    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=4';
     sc.onload = function () { if (cred && window.UDiseno) window.UDiseno.marco(); };
     sc.onerror = function () { sc.remove(); }; // sin él, buscar y filtrar siguen en su sitio de siempre
     document.head.appendChild(sc);
@@ -1221,8 +1260,9 @@
       if (!volviendo && !puestas) return; // es de otro: la ficha o la sección
       e.stopImmediatePropagation();
       if (volviendo) { volviendo = false; cuadrar(); return; }
+      var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
       puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
-      capas.slice(puestas).reverse().forEach(function (c) { c.cerrar(); });
+      capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }, true);
     window.TELAS_ATRAS = { poner: function (cerrar) {
@@ -1297,6 +1337,60 @@
     // El foco, en «Cancelar»: lo seguro, y en el móvil no abre el teclado de un campo.
     form.querySelector('.n-botones [data-n-conf-no]').focus();
     return cerrar;
+  }
+
+  /**
+   * T1154 · Elegir un día: la ventana de confirmar con unos atajos, el mes a la vista y, si se quiere, una nota. Un día se elige
+   * tocándolo y el botón lo dice («Dejar para el lunes 4 de enero»); hasta mañana no se puede. Las fechas, 'aaaa-mm-dd'.
+   * o: { titulo, texto, atajos: [{ txt, el }], el (el que ya tenía), nota: { etiqueta, valor } (opcional), accion ('Dejar para el'),
+   *      hacer(el, nota) → valor o promesa, hecho(valor, el) }.
+   */
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function elegirDia(o) {
+    var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var de = function (s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s); return new Date(+m[1], +m[2] - 1, +m[3], 12); };
+    var largo = function (s) { var d = de(s); return SEMANA[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+    var ahora = new Date(), hoy = iso(ahora), el = o.el && String(o.el).slice(0, 10) > hoy ? String(o.el).slice(0, 10) : '';
+    var mes = de(el || iso(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 12)));
+    mes = new Date(mes.getFullYear(), mes.getMonth(), 1, 12);
+    var flecha = function (p) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; };
+    function html() {
+      var y = mes.getFullYear(), m = mes.getMonth(), n = new Date(y, m + 1, 0).getDate(), h = '';
+      for (var v = (mes.getDay() + 6) % 7; v > 0; v--) h += '<i></i>';
+      for (var i = 1; i <= n; i++) {
+        var s = iso(new Date(y, m, i, 12));
+        h += '<button type="button" data-dia="' + s + '" aria-label="' + largo(s) + '" aria-pressed="' + (s === el) + '"' + (s <= hoy ? ' disabled' : '') + '>' + i + '</button>';
+      }
+      return '<div class="n-dia-atajos">' + (o.atajos || []).map(function (a) {
+        var d = de(a.el);
+        return '<button type="button" data-dia="' + texto(a.el) + '" aria-pressed="' + (a.el === el) + '">' + texto(a.txt) + '<small>' + SEMANA[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '</small></button>';
+      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(mes) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
+        '<b aria-live="polite">' + MESES[m] + ' de ' + y + '</b><button type="button" data-mes="1" aria-label="Mes siguiente">' + flecha('M9 6l6 6-6 6') + '</button></div>' +
+        '<div class="n-dia-cal">' + 'lu,ma,mi,ju,vi,sá,do'.split(',').map(function (x) { return '<span aria-hidden="true">' + x + '</span>'; }).join('') + h + '</div>';
+    }
+    return confirmar({
+      titulo: o.titulo || '¿Para qué día?', texto: o.texto, accion: 'Elige el día',
+      cuerpo: '<div class="n-dia"></div>' + (o.nota ? '<div class="u-campo"><label class="u-etiqueta" for="n-dia-nota">' + texto(o.nota.etiqueta) + '</label>' +
+        '<input id="n-dia-nota" type="text" maxlength="200" autocomplete="off" value="' + texto(o.nota.valor || '') + '"></div>' : ''),
+      alAbrir: function (form) {
+        var caja = form.querySelector('.n-dia'), si = form.querySelector('[type=submit]');
+        form.parentNode.classList.add('n-con-dia'); form.parentNode.setAttribute('role', 'dialog');
+        si.classList.remove('u-btn-peligro'); si.classList.add('u-btn-accion');
+        var pinta = function () { caja.innerHTML = html(); si.disabled = !el; si.textContent = el ? (o.accion || 'Dejar para el') + ' ' + largo(el) : 'Elige el día'; };
+        caja.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var dia = b.getAttribute('data-dia'), m = b.getAttribute('data-mes');
+          if (dia) { el = dia; mes = de(dia); mes = new Date(mes.getFullYear(), mes.getMonth(), 1, 12); } else mes = new Date(mes.getFullYear(), mes.getMonth() + Number(m), 1, 12);
+          pinta();
+          var f = caja.querySelector((b.closest('.n-dia-atajos') ? '.n-dia-atajos ' : '') + (dia ? '[data-dia="' + dia + '"]' : '[data-mes="' + m + '"]:not([disabled])')) || caja.querySelector('[data-mes="1"]');
+          if (f) f.focus({ preventScroll: true });
+        });
+        pinta();
+      },
+      hacer: function (form) { var n = form.querySelector('#n-dia-nota'); if (!el) throw new Error('Elige el día.'); return o.hacer(el, n ? n.value.trim() : ''); },
+      hecho: function (v) { if (o.hecho) o.hecho(v, el); }
+    });
   }
 
   /** Al entrar: si hay novedades sin ver, la ventana se abre sola (una vez; viendo como otra persona, no). */
@@ -1572,6 +1666,7 @@
    * - aviso(texto): mensaje corto abajo de la pantalla. ponerTitulo(texto): cambia el título de la cabecera.
    * - abierta(): si la sección sigue abierta (para no pintar tarde en otra).
    * - enDirecto(tablas, f) (T0386, solo con Supabase; si no, null): f(tabla) en cuanto cambia algo en esas tablas de la base.
+   * - mirar(persona) (T1125, solo con Supabase; si no, null): lo que ve otra persona, solo para mirar (ver mirar, más abajo).
    * - personaId (T0387, solo con Supabase; si no, ''): el id de quien ha entrado, el de las columnas persona (ASIGNADO…).
    * - roles (T0417, solo con Supabase; si no, []): sus roles, [{ rol, ambito, ambito_id }], para no ofrecer lo que la base no le
    *   deja (en qué iniciativas es responsable). La que manda sigue siendo la base.
@@ -1615,8 +1710,49 @@
       ponerTitulo: function (t) { if (actual === s.id) $('n-titulo').textContent = t; },
       abierta: function () { return actual === s.id; },
       // T0386: con Supabase, enDirecto(tablas, f): f(tabla) en cuanto cambia algo en esas tablas de la base (null si no se puede).
-      enDirecto: window.UG && typeof window.UG.enDirecto === 'function' ? function (ts, f) { return window.UG.enDirecto(ts, f); } : null
+      enDirecto: window.UG && typeof window.UG.enDirecto === 'function' ? function (ts, f) { return window.UG.enDirecto(ts, f); } : null,
+      mirar: window.UG && typeof window.UG.mirar === 'function' ? function (persona) { return mirar(s, persona); } : null // T1125
     };
+  }
+
+  /**
+   * T1125 · ctx.mirar(persona) (solo con Supabase; si no, null): lo que ve otra persona, con sus permisos y sin poder cambiar
+   * nada, dentro de la sección que lo pide (anfitriona). Promesa de { nombre, roles, secciones: [{ id, titulo }], abrir }.
+   * abrir(id, el, op): esa sección, tal como la ve, en el; op.partido…, lo que pediría un enlace. Devuelve { cerrar } y hay que
+   * llamarla al salir. La sección recibe ctx.mirando = { nombre, …op }: quita sus botones, habla en tercera persona y no
+   * recuerda nada. Sus tablas son otras, solo en memoria: ni leen ni tocan la copia de quien mira.
+   */
+  function mirar(anfitriona, persona) {
+    return window.UG.mirar(persona).then(function (q) {
+      return { nombre: q.nombre, roles: q.roles, secciones: q.secciones, abrir: function (id, el, op) {
+        var suya = q.secciones.filter(function (x) { return x.id === id; })[0], s = suya && seccion(id);
+        var viva = true, def = null, T2 = null, oyen = [];
+        if (!s) return { cerrar: function () {} };
+        el.innerHTML = esqueleto('lista');
+        cargar(s).then(function (d) {
+          if (!viva || actual !== anfitriona.id) return;
+          T2 = window.UT.crear({ llamar: q.llamar, clave: 'mirando', persona: '', aviso: aviso });
+          T2.en('cambio', function (tabla, info) { oyen.forEach(function (f) { try { f(tabla, info); } catch (e) { if (window.console) console.error(e); } }); });
+          def = d;
+          el.innerHTML = '';
+          d.abrir(el, Object.assign(ctxDe(anfitriona), {
+            id: s.id, titulo: suya.titulo, config: s.config || {}, persona: q.nombre, autor: q.nombre, personaId: q.persona, correo: '', perfil: '', admin: false, roles: q.roles,
+            secciones: q.secciones, equipo: [], como: null, verComo: null, mirar: null, desde: null, tablas: T2, llamar: function (fn, args) { return q.llamar(fn, args); },
+            alCambiar: function (f) { oyen.push(f); }, recordar: null, ponerTitulo: function () {},
+            abierta: function () { return viva && actual === anfitriona.id; }, mirando: Object.assign({ nombre: q.nombre }, op || {})
+          }));
+        }).catch(function (e) {
+          if (viva) el.innerHTML = '<p>No se ha podido abrir ' + texto(suya.titulo) + '.</p><p class="u-nota">' + texto(window.UN.fallo(e)) + '</p>';
+        });
+        return { cerrar: function () {
+          if (!viva) return;
+          viva = false; oyen = [];
+          if (def && def.cerrar) { try { def.cerrar(); } catch (e) {} }
+          if (T2) T2.cerrar();
+          el.innerHTML = '';
+        } };
+      } };
+    });
   }
 
   /* ---------- T0682 · el uso de la app (nucleo/uso.js) ----------
@@ -1700,6 +1836,9 @@
       }).join('') + '</ul></section>';
   }
 
+  /** T1153 · ¿Elige aquí cada persona sus avisos (Telas)? */
+  function eligeAvisos() { return !!(window.UG.avisos && window.UG.avisos.elige && !cred.como); }
+
   /** Perfil del marco, mientras el cliente no tenga la sección PERFIL: quién eres, tu perfil, las de dentro de Perfil y cerrar sesión. */
   function htmlPerfil() {
     var ves = menu().filter(function (s) { return s.id !== 'PERFIL'; }).map(function (s) { return s.titulo; }).join(', ');
@@ -1707,6 +1846,7 @@
     var dentro = todas().filter(function (s) { return s.enPerfil && !s.perfil; });
     return '<div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
       '<span>' + texto(cred.admin ? (cred.perfil ? cred.perfil + ' · administras el negocio' : 'Administras el negocio') : cred.perfil) + '</span></div>' +
+      (eligeAvisos() ? '<div class="n-avisos n-av-elige" id="n-avisos"></div>' : '') + // T1153: bajo el nombre, a la vista
       (todas().some(function (s) { return s.perfil; }) ? '<div class="n-perfil-secc" id="n-perfil-secc"></div>' : '') + // T0823
       '<dl><dt>Cuenta</dt><dd>' + texto(cred.correo || '').replace('@', '<wbr>@') + '</dd>' +
       '<dt>Secciones</dt><dd>' + texto(ves || 'Ninguna') + '</dd>' +
@@ -1717,7 +1857,7 @@
         '<p class="u-nota">' + (conCodigo() ? 'Al cerrar la sesión tendrás que volver a entrar con un código a tu correo.' :
           'Al cerrar la sesión tendrás que volver a entrar con tu cuenta de Google.') + '</p>') +
       (window.UG.correos && !cred.como ? '<div class="n-correos" id="n-correos"></div>' : '') +
-      (window.UG.avisos && !cred.como ? '<div class="n-avisos" id="n-avisos"></div>' : '') +
+      (window.UG.avisos && !cred.como && !eligeAvisos() ? '<div class="n-avisos" id="n-avisos"></div>' : '') +
       (dentro.length ? '<div class="n-botones">' + dentro.map(function (s) {
         return '<a class="u-btn" href="?s=' + encodeURIComponent(s.id.toLowerCase()) + '" data-sx="' + texto(s.id) + '">' + texto(s.titulo) + '</a>';
       }).join('') + '</div>' : '') + htmlPersonalizar() + '</div>' + htmlAspecto() + htmlVersion(); // T0740: Aspecto
@@ -1838,6 +1978,7 @@
   function avisosPerfil() {
     var caja = $('n-avisos'), A = window.UG.avisos;
     if (!caja || !A) return;
+    if (A.elige) { avisosElegir(caja, A); return; }
     var aviso2 = '', ocupado = false;
     function limpio(x) { return String((x && x.message) || x).replace(/^\w+:\s*/, ''); }
     function cuando(iso) {
@@ -1916,6 +2057,90 @@
       });
     }
     caja.innerHTML = '<h3>Avisos al móvil</h3><p class="u-nota">Cargando…</p>';
+    cargar();
+  }
+
+  /* T1153 · Los avisos que se pueden elegir (la base dice cuáles puede cada persona: mis_avisos · puede) y lo de dentro de cada uno. */
+  var AVISOS_ELEGIR = [
+    ['tareas', 'Tareas de hoy', 'Por la mañana, si hay', [
+      ['hora', 'Hora', ['7:00', '7:30', '8:00', '8:30', '9:00', '9:30', '10:00'].map(function (h) { return [h, h]; })],
+      ['laborables', 'Días', [[false, 'Todos'], [true, 'De lunes a viernes']]]]],
+    ['interesa', '«Me interesa» nuevo', 'Al momento', [['noche', 'De noche', [[true, 'Suena igual'], [false, 'Espera a la mañana']]]]],
+    ['otra', 'Tarea de otra persona', 'Cuando te apuntan una', []],
+    ['feria', 'Feria por decidir', '45 días antes, si no has dicho si vas', []],
+    ['factura', 'Factura sin cobrar', 'A los 30 días', []]
+  ];
+
+  /**
+   * T1153 · «Avisos» en el Perfil cuando cada persona elige los suyos (maqueta con el visto bueno de Javi, 29/12/2026): activarlos
+   * en este dispositivo y, activados, un interruptor por aviso. Lo elegido es de la persona; recibirlos, de cada dispositivo. Un
+   * cambio se guarda al tocarlo; si falla, vuelve a como estaba y lo dice.
+   */
+  function avisosElegir(caja, A) {
+    var app = (window.KANBAN || {}).nombreApp || 'la app', est = null, mios = null, aviso2 = '', bien = false, ocupado = false, turno = 0;
+    var aqui = /iPhone/.test(navigator.userAgent) ? 'este iPhone' : 'este dispositivo';
+    function limpio(x) { return String((x && x.message) || x).replace(/^\w+:\s*/, ''); }
+    function fila(a, e) {
+      var on = !!e[a[0]];
+      return '<button type="button" class="n-av-fila" role="switch" aria-checked="' + on + '" data-n-av="' + a[0] + '"><span><strong>' + a[1] + '</strong><span class="u-nota">' + a[2] + '</span></span><span class="n-av-int" aria-hidden="true"></span></button>' +
+        (on ? a[3].map(function (o) {
+          var ops = o[2].some(function (x) { return x[0] === e[o[0]]; }) ? o[2] : o[2].concat([[e[o[0]], String(e[o[0]])]]);
+          return '<label class="n-av-op"><span>' + o[1] + '</span><select data-n-av-op="' + o[0] + '">' + ops.map(function (x) {
+            return '<option value="' + texto(String(x[0])) + '"' + (x[0] === e[o[0]] ? ' selected' : '') + '>' + texto(x[1]) + '</option>';
+          }).join('') + '</select></label>';
+        }).join('') : '');
+    }
+    function pintar() {
+      if (!document.body.contains(caja)) return;
+      var h = '<h3>Avisos en ' + aqui + '</h3>', e = mios && mios.elegido;
+      if (!est.soportado) {
+        h += est.ios && !est.instalada ? '<p>Para recibir avisos, pon ' + texto(app) + ' en la pantalla de inicio:</p><p>En Safari, toca <strong>Compartir</strong> y <strong>Añadir a pantalla de inicio</strong>. Después ábrela desde allí y vuelve a Perfil.</p>'
+          : '<p class="u-nota">Este navegador no puede recibir avisos.</p>';
+      } else if (est.permiso === 'denied') {
+        h += '<p>Has dicho que no a los avisos en ' + aqui + '. Se cambia en sus ajustes: Notificaciones › ' + texto(app) + '.</p>';
+      } else if (!est.activo) {
+        h += '<p>' + (e && mios.puede.indexOf('interesa') >= 0 ? 'Las tareas de hoy, cada «Me interesa» nuevo y lo que tú elijas.' : 'Las tareas de hoy y lo que tú elijas.') + '</p>' +
+          '<button type="button" class="u-btn u-btn-accion" data-n-avisos="activar">Activar los avisos</button>';
+      } else if (e) {
+        var mis = AVISOS_ELEGIR.filter(function (a) { return mios.puede.indexOf(a[0]) >= 0; });
+        h += '<div class="n-av-lista">' + mis.map(function (a) { return '<div>' + fila(a, e) + '</div>'; }).join('') + '</div>' +
+          (mis.some(function (a) { return e[a[0]]; }) ? '<button type="button" class="u-btn" data-n-avisos="prueba">Mandarme uno de prueba</button>' : '<p class="u-nota">No te llegará ningún aviso.</p>');
+      }
+      caja.innerHTML = h + '<p class="' + (bien ? 'u-nota' : 'kz-aviso') + '" role="status">' + texto(aviso2) + '</p>';
+    }
+    /** Repinta y deja el foco donde estaba. */
+    function repintar(sel) { pintar(); var x = sel && caja.querySelector(sel); if (x) x.focus({ preventScroll: true }); }
+    function cambiar(k, v, sel) {
+      var antes = mios.elegido, c = {}, mio = ++turno;
+      c[k] = v; aviso2 = ''; bien = false;
+      mios.elegido = Object.assign({}, antes, c);
+      repintar(sel);
+      A.elegir(c).then(function (r) { if (mio === turno && r) mios.elegido = r; }, function (x) {
+        var vuelve = {}; vuelve[k] = antes[k];
+        mios.elegido = Object.assign({}, mios.elegido, vuelve); aviso2 = 'No se ha guardado: ' + limpio(x); repintar(sel);
+      });
+    }
+    function cargar() {
+      return A.estado().then(function (x) {
+        est = x;
+        return A.mios().then(function (m) { mios = m; }, function (e) { mios = null; aviso2 = aviso2 || limpio(e); });
+      }).then(pintar);
+    }
+    caja.onclick = function (ev) {
+      var b = ev.target.closest('button'), k = b && b.getAttribute('data-n-av'), que = b && b.getAttribute('data-n-avisos');
+      if (k) { cambiar(k, !mios.elegido[k], '[data-n-av="' + k + '"]'); return; }
+      if (!que || ocupado) return;
+      ocupado = true; b.disabled = true; aviso2 = ''; bien = false;
+      (que === 'activar' ? A.activar() : A.prueba().then(function (r) {
+        bien = !!(r && r.enviados);
+        aviso2 = !r || !r.dispositivos ? 'No hay ningún dispositivo que reciba avisos.' : r.enviados ? 'Mandado: tiene que llegarte en unos segundos.' : 'No ha salido: ' + ((r.errores || [])[0] || {}).detalle;
+      })).then(null, function (x) { aviso2 = limpio(x); }).then(function () { ocupado = false; return cargar(); });
+    };
+    caja.onchange = function (ev) {
+      var s = ev.target, k = s.getAttribute('data-n-av-op');
+      if (k) cambiar(k, k === 'hora' ? s.value : s.value === 'true', '[data-n-av-op="' + k + '"]');
+    };
+    caja.innerHTML = '<h3>Avisos en ' + aqui + '</h3><p class="u-nota">Cargando…</p>';
     cargar();
   }
 
