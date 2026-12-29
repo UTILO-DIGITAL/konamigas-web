@@ -6,6 +6,9 @@ estilos/nucleo-2.css
 estilos/nucleo.css
 inscripciones/index.html
 inscripciones/versiones.json
+konamigas/cabecera.css
+konamigas/cabecera.js
+konamigas/direcciones.js
 konamigas/icono-180.png
 konamigas/icono-192.png
 konamigas/inscribir/compartir.png
@@ -15,4 +18,5 @@ konamigas/inscribir/inscripciones.js
 konamigas/inscribir/montaje.js
 konamigas/inscribir/textos.js
 konamigas/inscribir/versiones.json
+konamigas/logotipo.svg
 konamigas/marca.css
