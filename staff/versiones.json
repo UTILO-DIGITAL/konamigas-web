@@ -1,0 +1,203 @@
+{
+  "version": "5.52-2.14",
+  "versiones": [
+    {
+      "v": "5.52-2.14",
+      "fecha": "30/12/2026",
+      "novedades": [
+        "Si el código para entrar no se puede enviar, la pantalla lo dice y deja volver a intentarlo, con el WhatsApp de Konamigas a mano.",
+        "Las capitanas ven de un vistazo a cuántas jugadoras les falta algo para completar la inscripción y qué le falta a cada una.",
+        "En su Perfil, cada jugadora ve el nombre con el que sale en la web.",
+        "La ficha de cada partido en la web se lee de un vistazo en el móvil y se comparte con un botón, por WhatsApp, en historias o copiando el enlace.",
+        "Si la capitana es menor, su madre, padre o tutor decide al autorizarla si puede estar en el grupo de WhatsApp de capitanas; si no, los avisos van a la persona adulta del equipo.",
+        "En la ficha del equipo puedes cambiar ese permiso cuando te lo digan, apuntando quién lo ha dicho.",
+        "La web de Konamigas se abre en Competiciones, sin tener que entrar, y desde lo tuyo llegas a Competiciones e Inscripciones.",
+        "El staff tiene su propia web y su propio icono, Konamigas Staff, separados de lo de las jugadoras.",
+        "Tu perfil está más ordenado: el correo y los avisos, en una fila cada uno, y lo que casi nunca se usa, plegado.",
+        "Al volver a la app después de mucho rato, sigues dentro sin tener que entrar otra vez.",
+        "Cada equipo tiene una sola página, y si juegas en él puedes decir ahí si vas al partido y ver quién va.",
+        "Si tienes dos partidos a la vez, eliges a cuál vas una sola vez y el otro equipo lo ve."
+      ]
+    },
+    {
+      "v": "5.51-2.13",
+      "fecha": "29/12/2026",
+      "novedades": [
+        "Lo que cambia otra persona del staff aparece en tu pantalla al momento, sin recargar.",
+        "Capitanas y jugadoras ven en Ligas todos los partidos y descansos de cada liga, como en la web, y al entrar se abre la suya."
+      ]
+    },
+    {
+      "v": "5.50-2.12",
+      "fecha": "29/12/2026",
+      "novedades": [
+        "La cabecera de Ligas y de Inscripciones lleva ahora el logotipo de Konamigas.",
+        "La web de competiciones es nueva: cada jugadora busca su equipo, lo guarda y ve cuándo juega, su clasificación y su plantilla.",
+        "Competiciones, Inscripciones y la entrada de Mi portal comparten menú y están en castellano, catalán e inglés.",
+        "En Ajustes, «Ver lo que ve» enseña también los partidos de esa persona, solo para mirar.",
+        "Si un correo ya está en otra ficha, el aviso dice de quién es, y si es una ficha antigua de la misma persona se pueden unir.",
+        "Las jugadoras pueden compartir en historias de Instagram su próximo partido, el resultado, la clasificación, las goleadoras y su temporada.",
+        "El menú va según tu papel: los socios tienen a mano Equipos y Economía, los gestores Ligas y los árbitros sus partidos; lo de jugadora solo sale a quien juega.",
+        "En Economía › Ligas puedes comparar lo que ha dejado cada liga por equipo en todas las temporadas.",
+        "En Temporada se organiza la Supercopa: eliges los equipos, montas los cruces y las horas y la publicas cuando esté lista.",
+        "En la ficha de tu próximo partido en el Sagrado Corazón, un plano del colegio te enseña por dónde se entra y a qué pista vas."
+      ]
+    },
+    {
+      "v": "5.48-2.11",
+      "fecha": "28/12/2026",
+      "novedades": [
+        "En Economía › Caja › Staff ves lo que se debe a cada persona y, aparte, lo que se le ha pagado de más, sin mezclar otras temporadas.",
+        "En Economía, Pendientes enseña primero lo que hay que cobrar, pagar o decidir, y junta por proveedor las facturas que faltan.",
+        "En Economía, cada movimiento dice de quién es y de qué, y los pagos al staff de un mismo día van juntos.",
+        "Si un equipo que vuelve quedó a deber algo de otra temporada, sale un aviso en su ficha y en Hoy, y se puede cobrar, posponer o dar por bueno desde ahí.",
+        "Hoy avisa de los equipos con pocas jugadoras, sin capitana o con la capitana de baja, y de las jugadoras que no llegan a la edad, están en dos equipos de la misma liga o no tienen la firma del tutor.",
+        "Al entrar en Ligas ves la semana entera, con cada liga en su día, cuánto se ha jugado y lo que está sin resolver; toca un día o una liga para entrar.",
+        "En Temporada › Campos repartes los campos por periodos: ves qué horarios dejan de caber cuando un colegio cambia sus horas, los mueves y sabes cuánto cuesta.",
+        "Cada equipo sale con su camiseta de verdad, con su color y sus sponsors, y cada jugadora con su número en la espalda.",
+        "En Camisetas › Diseños puedes diseñar la camiseta: poner cada logo en su sitio o adjuntar el diseño ya hecho.",
+        "En Camisetas, pulsa una cifra para ver solo esos equipos; los demás filtros están a la vista.",
+        "Economía está ahora a la vista en el menú del móvil.",
+        "Los socios tenéis «La web» en el menú: abrid o copiad el enlace de la inscripción y de la web de Ligas, y buscad a cualquier jugadora para ver su área.",
+        "Los enlaces a la inscripción ya funcionan: «Añadir equipo», el que copia la capitana para su grupo y los del pie de la web de Ligas (también Privacidad y Aviso legal)."
+      ]
+    },
+    {
+      "v": "5.47-2.10",
+      "fecha": "27/12/2026",
+      "novedades": [
+        "Árbitros y gestores apuntan en su perfil qué días y horas pueden pitar, y al asignar un árbitro se ve quién puede y quién no.",
+        "Al cerrar un campo unos días, Ligas ya no lo ofrece para mover ni recuperar partidos esos días, y Ajustes te enseña los partidos que han quedado allí para moverlos.",
+        "Meter en una liga ya empezada a un equipo que llega tarde, con sus partidos, quién descansa y un descuento por lo jugado, y deshacerlo hasta su primer partido.",
+        "El Histórico de Economía enseña con gráficos qué deja jugar, cuánto cuesta la estructura, lo extraordinario y los impuestos de cada temporada, los equipos que repiten y cuántos equipos hacen falta para cubrir gastos.",
+        "Los botones dicen qué hacen, los datos se leen sin puntos de por medio y, si algo falla, la pantalla dice qué hacer.",
+        "Al abrir la app solo ves lo nuevo; lo de antes queda recogido en «Versiones anteriores» y «Entendido» siempre está a la vista.",
+        "En el móvil, las flechas para ordenar y los avisos se ven con los mismos iconos que en el ordenador.",
+        "Al cambiar de sección y volver, sigues donde lo dejaste: la misma fila, los mismos filtros y lo que habías buscado.",
+        "Toca en el menú la sección en la que ya estás para subir al principio.",
+        "Las listas se leen de un vistazo en el móvil: la imagen, el nombre y, a la derecha, el dato que importa.",
+        "Cada equipo sale con su camiseta del color que lleva.",
+        "En el móvil, buscar y filtrar están arriba, en dos iconos, y la barra de abajo se encoge al bajar para dejar más sitio.",
+        "En el móvil, las tareas se completan deslizando la fila, y las fichas suben desde abajo y se cierran bajándolas."
+      ]
+    },
+    {
+      "v": "5.44-2.9",
+      "fecha": "22/12/2026",
+      "novedades": [
+        "Una tarea aplazada vuelve a Para mí el día que toca mirarla, con un aviso al móvil, y desde ahí se manda a la cola, se aplaza a otra fecha o se descarta con un toque.",
+        "En cualquier tabla puedes tocar el título de una columna para ordenarla por ella (otra vez, al revés), y la app lo recuerda."
+      ]
+    },
+    {
+      "v": "5.43-2.8",
+      "fecha": "21/12/2026",
+      "novedades": [
+        "En el ordenador, Hoy aprovecha todo el ancho: lo que hay que hacer hoy o mañana arriba y en grande, lo atrasado a su lado por sección, y la semana y la caja a la derecha.",
+        "El mensaje de la señal y el del estado del equipo llevan la cuenta de Konamigas para pagar por transferencia."
+      ]
+    },
+    {
+      "v": "5.42-2.7",
+      "fecha": "18/12/2026",
+      "novedades": [
+        "En la ficha de un equipo se apuntan los días que no puede jugar: el calendario no le pone partido esos días y, si ya lo tiene, se mueve a otro día en que pueden los dos.",
+        "A los equipos que solo están en lista de espera ya no se les pide la señal: se les pide, con 7 días para pagarla, cuando les dais liga.",
+        "Borrar, anular o quitar algo se confirma siempre en la misma ventana, con «Cancelar» y la acción en rojo; quitar un horario o unos días de la temporada ya pregunta antes.",
+        "Las pantallas se leen mejor: menos tamaños de letra, botones más fáciles de tocar en el móvil y, si una búsqueda no encuentra nada, te dice qué hacer.",
+        "La página pública de las ligas lleva la imagen de Konamigas y enlaza con la inscripción.",
+        "Un partido se puede dar por perdido por alineación indebida, con su multa y sin que salga como no presentado."
+      ]
+    },
+    {
+      "v": "5.41-2.6",
+      "fecha": "16/12/2026",
+      "novedades": [
+        "Cada competición dice si tiene carta de aplazamiento; en las que no, aplazar un partido se paga siempre y la inscripción lo explica."
+      ]
+    },
+    {
+      "v": "5.41-2.5",
+      "fecha": "16/12/2026",
+      "novedades": [
+        "Cuando un equipo no puede a la hora de su partido, Ligas propone con qué partido intercambiarla, repartiendo por turno las horas que nadie quiere, y te deja avisar a las capitanas por WhatsApp; las que te falten, en Hoy.",
+        "Al abrir una sección por primera vez ves la forma de lo que va a salir mientras carga; al volver, lo último que viste sale al momento y se pone al día solo.",
+        "En la ficha de cada jugadora se ve si no aceptó el tratamiento de datos o el derecho de imagen, y en Jugadoras puedes ver solo las que no dieron permiso para sus datos."
+      ]
+    },
+    {
+      "v": "5.40-2.4",
+      "fecha": "15/12/2026",
+      "novedades": [
+        "Puedes dar de baja a una jugadora de un equipo desde su ficha, y al cambiarla de equipo ves antes su camiseta nueva y lo que se cobra.",
+        "Puedes cambiar el modelo de camiseta de una competición a mitad de temporada, desde una fecha: lo que falta por pedir sale con el modelo nuevo y lo ya pedido o entregado no cambia.",
+        "Puedes cambiar de liga a un equipo a mitad de temporada desde su ficha, viendo antes qué pasará con sus partidos y su clasificación.",
+        "Las facturas pendientes llevan la cuenta de Konamigas para pagarlas por transferencia.",
+        "Al corregir a una jugadora, el nombre y los apellidos van por separado, y se puede poner su Instagram y un teléfono de otro país.",
+        "Las categorías de ingresos y gastos se crean y se cambian en Ajustes, y un movimiento puede pasar de gasto a ingreso o entre cuentas."
+      ]
+    },
+    {
+      "v": "5.39-2.3",
+      "fecha": "13/12/2026",
+      "novedades": [
+        "Desde la página de inscripciones llegas con un toque al calendario y la clasificación de las ligas.",
+        "En la clasificación, los equipos empatados a puntos se ordenan por los partidos entre ellos, como en LaLiga, y se dice por qué va cada uno delante.",
+        "Hoy avisa a las socias de los premios que faltan por entregar, en rojo si la competición ya ha acabado, y Temporada enseña en cada competición qué premios faltan.",
+        "En tu Perfil, «Pedir a Utilo»: pídenos un cambio, cuéntanos un fallo o pregúntanos una duda, y mira cómo va.",
+        "Las facturas emitidas tienen su PDF, que se ve y se manda al equipo con un botón, y los PDF de cada trimestre se bajan juntos para la gestoría."
+      ]
+    },
+    {
+      "v": "5.38.1-2.2.1",
+      "fecha": "12/12/2026",
+      "novedades": []
+    },
+    {
+      "v": "5.38-2.2",
+      "fecha": "11/12/2026",
+      "novedades": [
+        "Cualquiera puede ver sin entrar el calendario, los resultados y la clasificación de las ligas y de la Kopa en app.konamigas.com/competiciones."
+      ]
+    },
+    {
+      "v": "5.37-2.1",
+      "fecha": "06/12/2026",
+      "novedades": [
+        "Desde la ficha de cada persona en Ajustes puedes ver lo que ve ella en su Hoy, solo para mirar.",
+        "La página de inscripción se lee mejor: los formularios van en una sola columna, al abrirla se ve la forma de la página mientras carga y los textos son más claros.",
+        "En Hoy sale el paso que toca para preparar cada competición, desde cuatro meses antes de que empiece, y al tocarlo te lleva a Temporada.",
+        "En la ficha de cobros de cada equipo podéis apuntar un descuento a su inscripción, con su motivo, y ver al momento lo que le queda por pagar.",
+        "En Ligas, los premios de la temporada: apuntas cada uno una vez para todas las ligas y fases que quieras, la aplicación te propone la ganadora al jugarse la final y apuntas cuándo se entregó, con lo que cuestan frente al presupuesto.",
+        "En Economía, lo que aún está a cero sale «0,00 €», sin el «−» delante.",
+        "En Ligas, la liga y sus datos se leen de un vistazo y, mientras se cargan, se ve ya la forma de la pantalla.",
+        "Al preparar una competición, podéis elegir si sale ya en la web o esperar a tenerla lista; mientras no sale, nadie la ve ni se puede inscribir."
+      ]
+    },
+    {
+      "v": "5.36-2.0",
+      "fecha": "06/12/2026",
+      "novedades": [
+        "En Equipos tienes cada equipo y cada jugadora con lo que pide algo arriba, y puedes darlo por bueno, dejarlo para otro día o escribir a la capitana con el mensaje ya hecho.",
+        "Las fotos de equipos y jugadoras se suben de una vez y se asignan solas por el nombre del archivo.",
+        "Al generar el calendario de una liga salen también sus semifinales, final y tercer puesto, y se guardan con él.",
+        "Si vuestro equipo ya juega con nosotras, la capitana lo apunta a una competición nueva con un código que le llega al correo, sin volver a rellenar nada.",
+        "Las tareas del equipo ya están en la plataforma, con su tablero, su calendario y su ficha, también en el móvil.",
+        "En Equipos, la pestaña Cobros dice qué debe cada equipo y qué ha vencido; al apuntar un pago se reparte solo y la señal confirma el equipo.",
+        "Las camisetas se llevan desde la plataforma: qué falta a cada equipo, el stock, los pedidos al proveedor y el recuento, y el árbitro marca en el campo las que entrega.",
+        "La Kopa se monta en la plataforma por días: cada equipo juega el día que puede, un partido por semana en su grupo, la eliminatoria de su día hasta semifinales y la fase final todas juntas; por niveles como las ligas, con la selección de cada equipo y su bandera, y el cuadro que se rellena solo con cada resultado.",
+        "Vuelve a funcionar el acta de los partidos («¿Qué pasó?») y la consulta de las ligas sin entrar.",
+        "Al entrar, «Hoy» enseña a cada uno lo que tiene pendiente, lo más urgente arriba, y bajo tu nombre ves lo que cobras, por qué, tu caja y tus datos.",
+        "Al apuntaros a la Kopa elegís vuestra selección (cada una es de un solo equipo: la primera que la coge se la queda), marcáis los días que podéis y, si sois un equipo nuevo, decís en corto cómo os veis."
+      ]
+    },
+    {
+      "v": "5.35-1.0",
+      "fecha": "04/12/2026",
+      "novedades": [
+        "La Economía ya está en la plataforma: los cobros y los gastos, quién tiene el dinero, las facturas, el IVA de cada trimestre, el presupuesto y lo que deja cada liga, en un solo sitio.",
+        "Preparar la temporada de principio a fin: repartir los equipos por nivel y día, cerrar cada liga, avisar a las capitanas, abrir los colores y sacar el calendario de cada liga, con lo que falta siempre a la vista."
+      ]
+    }
+  ]
+}

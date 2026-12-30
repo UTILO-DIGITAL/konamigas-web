@@ -22,6 +22,11 @@ konamigas/marca.css
 konamigas/plataforma/index.html
 konamigas/plataforma/manifest.webmanifest
 konamigas/plataforma/montaje.js
+konamigas/plataforma/staff/icono-180.png
+konamigas/plataforma/staff/icono-192.png
+konamigas/plataforma/staff/icono-512.png
+konamigas/plataforma/staff/index.html
+konamigas/plataforma/staff/manifest.webmanifest
 konamigas/plataforma/versiones.json
 konamigas/secciones/camisetas.js
 konamigas/secciones/competicion.js
@@ -84,6 +89,7 @@ konamigas/secciones/mificha.js
 konamigas/secciones/tablero.js
 konamigas/secciones/temporada.js
 konamigas/secciones/verarea.js
+konamigas/webs.js
 manifest.webmanifest
 nucleo/acceso-supabase.js
 nucleo/buscar.js
@@ -128,4 +134,7 @@ nucleo/secciones/pedir.js
 nucleo/secciones/perfil.js
 nucleo/supabase.js
 nucleo/uso.js
+staff/index.html
+staff/manifest.webmanifest
+staff/versiones.json
 versiones.json
