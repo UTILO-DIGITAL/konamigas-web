@@ -16,6 +16,7 @@ konamigas/camiseta.js
 konamigas/competiciones/datos.js
 konamigas/competiciones/historia.js
 konamigas/competiciones/index.html
+konamigas/competiciones/mio.js
 konamigas/competiciones/montaje.js
 konamigas/competiciones/plano.js
 konamigas/competiciones/publica.css
