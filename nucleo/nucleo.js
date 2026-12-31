@@ -1320,11 +1320,11 @@
   function atras() {
     if (window.TELAS_ATRAS) return window.TELAS_ATRAS;
     if (!window.history || !window.history.pushState || !window.addEventListener) return null;
-    var capas = [], puestas = 0, volviendo = false, pedido = false;
+    var capas = [], puestas = 0, volviendo = false, pedido = false, puesto = 0;
     function cuadrar() {
       pedido = false;
       if (volviendo) return;
-      while (puestas < capas.length) { puestas++; window.history.pushState(Object.assign({}, window.history.state, { encima: puestas }), ''); }
+      while (puestas < capas.length) { puestas++; puesto = Date.now(); window.history.pushState(Object.assign({}, window.history.state, { encima: puestas }), ''); }
       if (puestas > capas.length) { var n = puestas - capas.length; puestas = capas.length; volviendo = true; window.history.go(-n); }
     }
     function luego() { if (!pedido) { pedido = true; window.setTimeout(cuadrar, 0); } }
@@ -1333,7 +1333,10 @@
       e.stopImmediatePropagation();
       if (volviendo) { volviendo = false; cuadrar(); return; }
       var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
-      puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
+      var quedan = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
+      // T1189: atrás tocado con la página ocupada, justo antes de poner el paso: el navegador vuelve uno de más, y sigue siendo solo de lo último
+      if (quedan < puestas - 1 && Date.now() - puesto < 1000) sinPaso = true;
+      puestas = quedan;
       capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }, true);
@@ -1437,7 +1440,7 @@
       return '<div class="n-dia-atajos">' + (o.atajos || []).map(function (a) {
         var d = de(a.el);
         return '<button type="button" data-dia="' + texto(a.el) + '" aria-pressed="' + (a.el === el) + '">' + texto(a.txt) + '<small>' + SEMANA[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '</small></button>';
-      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(mes) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
+      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(new Date(y, m, 0, 12)) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
         '<b aria-live="polite">' + MESES[m] + ' de ' + y + '</b><button type="button" data-mes="1" aria-label="Mes siguiente">' + flecha('M9 6l6 6-6 6') + '</button></div>' +
         '<div class="n-dia-cal">' + 'lu,ma,mi,ju,vi,sá,do'.split(',').map(function (x) { return '<span aria-hidden="true">' + x + '</span>'; }).join('') + h + '</div>';
     }
@@ -2355,8 +2358,10 @@
       return;
     }
     // T0386: con la sesión de Supabase guardada pero sin saber aún quién eres (otro dispositivo, otra persona), se entra solo.
-    if (window.UG.supabase && window.UG.tieneSesion() && !(leer() || {}).persona) { cargando('Entrando…'); entrarYa(); return; }
-    if (new URLSearchParams(location.search).get('salir') !== null) {
+    // T1199: salvo si viene a cerrar la sesión (?salir), que si no volvía a entrar.
+    var sale = new URLSearchParams(location.search).get('salir') !== null;
+    if (!sale && window.UG.supabase && window.UG.tieneSesion() && !(leer() || {}).persona) { cargando('Entrando…'); entrarYa(); return; }
+    if (sale) {
       soltarTablas((leer() || {}).correo, true);  // T0275: la copia de quien sale no se queda en el dispositivo (T0273: ni la de «como»)
       borrar(); borrarComo(); window.UG.salir(); history.replaceState(null, '', location.pathname);
     }
