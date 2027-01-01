@@ -20,3 +20,4 @@ konamigas/inscribir/textos.js
 konamigas/inscribir/versiones.json
 konamigas/logotipo.svg
 konamigas/marca.css
+nucleo/bordes.js
