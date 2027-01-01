@@ -16,6 +16,7 @@ konamigas/camiseta.js
 konamigas/competiciones/datos.js
 konamigas/competiciones/historia.js
 konamigas/competiciones/index.html
+konamigas/competiciones/jugadora.js
 konamigas/competiciones/mio.js
 konamigas/competiciones/montaje.js
 konamigas/competiciones/plano.js
@@ -77,6 +78,7 @@ konamigas/secciones/guias/preparar-2.jpg
 konamigas/secciones/guias/preparar-3.jpg
 konamigas/secciones/guias/puedes-1.jpg
 konamigas/secciones/guias/puedes-2.jpg
+konamigas/secciones/guias/puedes-3.jpg
 konamigas/secciones/guias/recuperar-1.jpg
 konamigas/secciones/guias/recuperar-2.jpg
 konamigas/secciones/guias/recuperar-3.jpg
@@ -92,6 +94,7 @@ konamigas/secciones/mificha.js
 konamigas/secciones/tablero.js
 konamigas/secciones/temporada.js
 nucleo/acceso-supabase.js
+nucleo/bordes.js
 nucleo/buscar.js
 nucleo/diseno.js
 nucleo/elegir.js
