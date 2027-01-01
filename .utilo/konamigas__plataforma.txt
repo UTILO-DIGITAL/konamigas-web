@@ -74,6 +74,7 @@ konamigas/secciones/guias/preparar-2.jpg
 konamigas/secciones/guias/preparar-3.jpg
 konamigas/secciones/guias/puedes-1.jpg
 konamigas/secciones/guias/puedes-2.jpg
+konamigas/secciones/guias/puedes-3.jpg
 konamigas/secciones/guias/recuperar-1.jpg
 konamigas/secciones/guias/recuperar-2.jpg
 konamigas/secciones/guias/recuperar-3.jpg
@@ -88,10 +89,10 @@ konamigas/secciones/miequipo.js
 konamigas/secciones/mificha.js
 konamigas/secciones/tablero.js
 konamigas/secciones/temporada.js
-konamigas/secciones/verarea.js
 konamigas/webs.js
 manifest.webmanifest
 nucleo/acceso-supabase.js
+nucleo/bordes.js
 nucleo/buscar.js
 nucleo/diseno.js
 nucleo/elegir.js
