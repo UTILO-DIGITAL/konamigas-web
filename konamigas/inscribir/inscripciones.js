@@ -11,7 +11,7 @@
  * - ?f=equipo (&c=COM…&d=Lunes,Martes: las noches de la portada; T1217, &busca=si, «Nos faltan jugadoras»): la capitana inscribe al equipo, por
  *   pasos; la que ya jugó entra con su código y solo repasa; al acabar, el enlace para sus jugadoras;
  * - ?f=jugadora (&c=COM…&e=IE…: el enlace de la capitana, que ya trae el equipo; &i=IE…: «Me interesa» del banco): cada
- *   jugadora en su equipo, o «busco equipo» (el formulario corto; &sin=1, ya marcado);
+ *   jugadora en su equipo (&tengo=1, «Tengo equipo» ya marcado, T1259), o «busco equipo» (el formulario corto; &sin=1, ya marcado);
  * - ?f=banco (T1217): «¿Qué necesitas?»; &t=equipos, «Busco equipo»; &t=jugadoras, «Nos faltan jugadoras»; &t=faltan, la capitana dice
  *   cuántas; &t=salir, dejar de salir (el #salir de los correos de antes, también);
  * - ?f=color&e=IE…&k=… (T0343): la capitana elige el color de su equipo entre los libres de su liga, con el enlace que le
@@ -57,7 +57,7 @@
   /* ---------- idioma ---------- */
 
   function guardado(k, v) {
-    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: se sigue sin recordarlo */ }
     return null;
   }
   var LANG = (function () {
@@ -146,6 +146,9 @@
     // T0946 · El equipo sin entrar se confirma con el enlace al correo de la capitana.
     inscripcionesPorConfirmar: ['inscripciones_por_confirmar', ['clave']],
     inscripcionesConfirmar: ['inscripciones_confirmar', ['v']],
+    // T1198 · Sin ligas abiertas, el correo para avisarla; y borrarlo con el enlace de ese correo.
+    inscripcionesAvisadme: ['inscripciones_avisadme', ['v']],
+    inscripcionesBorrarAviso: ['inscripciones_borrar_aviso', ['v']],
     // T0836 · Con la sesión de la capitana que ha entrado con su código (sin ella, la base no deja llamarlas).
     inscripcionesMisEquipos: ['inscripciones_mis_equipos', ['comp', 'web'], true],
     inscripcionesReinscribir: ['inscripciones_reinscribir', ['v'], true],
@@ -474,6 +477,7 @@
     marco(p);
     if (p.autorizar || /[?&]autorizar=/.test(location.search)) return pintarTutor(p); // vacío también: «no es válido», no la portada
     if (p.confirmar || /[?&]confirmar=/.test(location.search)) return pintarConfirmarEquipo(p);
+    if (!p.f && /[?&]borrar=/.test(location.search)) return pintarBorrarAviso(p); // T1198
     if (p.f === 'equipo') return pintarEquipo(p);
     if (p.f === 'jugadora') return pintarJugadora(p);
     if (p.f === 'banco') return pintarBanco(p);
@@ -603,13 +607,67 @@
     }).join('') + '</div>' : '';
   }
 
+  /* ----- T1198 · sin ligas abiertas: deja su correo y la avisamos cuando abra la suya ----- */
+
+  /** Con quién viene (lo tocado) y, ya apuntada, su correo. Dura lo que la página. */
+  var ESP = { g: '', correo: '' };
+  function pintarEspera(caja) {
+    var A = 'portada.avisame.', g = function (id, txt) { return '<button type="button" id="ins-e-' + id + '" data-espera="' + id + '" aria-pressed="' + (ESP.g === id) + '"><span class="ins-dn">' + esc(txt) + TRAZO + '</span></button>'; };
+    caja.innerHTML = '<h2>' + esc(t('portada.cerrado')) + '</h2>' + (ESP.correo
+      ? '<div class="ins-apuntada" role="status"><h3 id="ins-apuntada" tabindex="-1">' + esc(t(A + 'hecho')) + '</h3><p>' + esc(t(A + 'hechoPara')).replace('{E}', '<b>' + esc(ESP.correo) + '</b>') + '</p></div>'
+      : '<p class="ins-para">' + esc(t(A + 'para')) + '</p><form id="ins-form-espera" class="ins-espera" novalidate><h3 id="ins-con">' + esc(t(A + 'quien')) + '</h3>' +
+        '<div class="ins-quienes" role="group" aria-labelledby="ins-con">' + ['amigas', 'mayores', 'empresa'].map(function (x) { return g(x, t('portada.grupos.' + x)[0]); }).join('') + g(SOLA, t('portada.sola')) + '</div>' +
+        '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
+        '<label for="ins-e-correo">' + esc(t(A + 'correo')) + '</label><input id="ins-e-correo" name="EMAIL" type="email" inputmode="email" autocomplete="email" maxlength="255" aria-describedby="ins-error">' +
+        '<div id="ins-error"></div><button class="ins-boton lima" type="submit" id="ins-enviar">' + esc(t(A + 'boton')) + '</button>' +
+        '<p class="ins-espera-p">' + esc(t(A + 'solo')) + ' <a href="?f=privacidad" target="_blank" rel="noopener">' + esc(t(A + 'privacidad')) + '</a></p></form>') + proximas();
+    var f = ESP.correo ? null : document.getElementById('ins-form-espera');
+    if (!f) return;
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = { GRUPO: ESP.g, EMAIL: valor(f, 'EMAIL'), IDIOMA: LANG, web: valor(f, 'web') };
+      if (!v.GRUPO) return avisar(t(A + 'faltaQuien'));
+      if (!EMAIL.test(v.EMAIL)) { avisar(t(A + 'malCorreo')); document.getElementById('ins-e-correo').focus(); return; }
+      enviar(f, t('general.enviando'), llamar('inscripcionesAvisadme', [v]).then(function () {
+        ESP.correo = v.EMAIL;
+        pintarNoches();
+        document.getElementById('ins-apuntada').focus();
+      }));
+    });
+  }
+  // Con quién viene se marca sin repintar: lo que ya ha escrito en el correo sigue ahí.
+  raiz.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-espera]');
+    if (!b) return;
+    ESP.g = b.getAttribute('data-espera');
+    [].forEach.call(raiz.querySelectorAll('[data-espera]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); x.classList.toggle('ya', x === b); });
+    avisar('');
+  });
+  /** ?borrar=<clave>, desde su correo: pregunta y borra al tocar (abrir el enlace no borra: los correos los abren también robots). */
+  function pintarBorrarAviso(p) {
+    var A = 'portada.avisame.', di = function (k, mas) {
+      raiz.innerHTML = '<section class="ins-elige ins-borrar"><h1 id="ins-borrar" tabindex="-1">' + esc(t(A + k)) + '</h1><p class="ins-para">' + esc(t(A + k + 'Para')) + '</p>' + (mas || '') + '</section>';
+    };
+    di('borrar', '<form id="ins-form" class="ins-espera" novalidate><div id="ins-error"></div><button class="ins-boton lima" type="submit" id="ins-enviar">' + esc(t(A + 'borrarBoton')) + '</button></form>');
+    var f = document.getElementById('ins-form');
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      enviar(f, t('general.enviando'), llamar('inscripcionesBorrarAviso', [{ clave: p.borrar || '' }]).then(function (r) {
+        if (r && r.borrado) di('borrado');
+        else di('noEsta', TT.WHATSAPP ? '<div class="ins-solas"><a class="ins-boton lima" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '');
+        document.getElementById('ins-borrar').focus();
+      }));
+    });
+  }
+
   /** Lo que cambia al tocar: el grupo, sus noches y la barra. */
+  var FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   function pintarNoches() {
     var caja = document.getElementById('ins-elige'), barra = document.getElementById('ins-lleva');
     if (!caja || !barra) return;
     var gs = gruposDe(datos.competiciones || []), sola = elec.g === SOLA, g = gs.length && !sola ? grupoVisto(gs) : null;
     if (!gs.length) {
-      caja.innerHTML = '<h2>' + esc(t('portada.cerrado')) + '</h2>' + proximas() + (TT.WHATSAPP ? '<p class="ins-para">' + esc(t('portada.cerradoPara')) + '</p><div class="ins-solas"><a class="ins-boton lima" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '');
+      pintarEspera(caja);
       barra.hidden = true; barra.innerHTML = '';
       return;
     }
@@ -623,7 +681,10 @@
     };
     // Lo que se puede llenar, grande; lo completo, en una línea y con su lista de espera (T1210).
     var llenas = gs.filter(function (x) { return llena(x.c); });
-    caja.innerHTML = '<h2 id="ins-quien">' + esc(t('portada.quien')) + '</h2><div class="ins-quienes" role="group" aria-labelledby="ins-quien">' +
+    // T1259 · La jugadora a la que han pedido apuntarse, antes de elegir liga: si no, acaba inscribiendo otra vez al equipo.
+    var q = 'f=jugadora&tengo=1' + (gs.length === 1 ? '&c=' + encodeURIComponent(gs[0].id) : '');
+    caja.innerHTML = '<a class="ins-ya" href="?' + esc(q) + '" data-ir="' + esc(q) + '"><span><b>' + esc(t('portada.jugadora')) + '</b> ' + esc(t('portada.jugadoraBoton')) + '</span>' + FLECHA + '</a>' +
+      '<h2 id="ins-quien">' + esc(t('portada.quien')) + '</h2><div class="ins-quienes" role="group" aria-labelledby="ins-quien">' +
       gs.filter(function (x) { return !llena(x.c); }).map(function (x) { return boton1(x.id, x.txt, t('portada.hayPlazas'), false, debajoDe(x)); }).join('') + boton1(SOLA, t('portada.sola'), t('portada.solaCorto')) + '</div>' +
       (llenas.length ? '<div class="ins-llenas" role="group" aria-labelledby="ins-llenas"><h3 id="ins-llenas">' + esc(t('portada.llenas')) + '</h3>' + llenas.map(function (x) { return boton1(x.id, x.txt, t('portada.espera'), true, debajoDe(x)); }).join('') + '</div>' : '') +
       (sola || g ? '<div class="ins-parte">' + (sola ? solaHtml() : nochesHtml(g)) + '</div>' : '') + proximas();
@@ -650,7 +711,8 @@
     var b = ev.target.closest && (ev.target.closest('[data-grupo]') || ev.target.closest('[data-noche]'));
     if (!b) return;
     var g = b.getAttribute('data-grupo'), d = b.getAttribute('data-noche');
-    if (g) { elec = { g: g, dias: [], ya: g }; }
+    var quita = g && elec.g === g; // T1251: tocar otra vez lo elegido lo quita, y la barra se va
+    if (g) { elec = quita ? { g: '', dias: [], ya: '' } : { g: g, dias: [], ya: g }; }
     else {
       var estaba = elec.dias.indexOf(d) >= 0;
       elec.dias = estaba ? elec.dias.filter(function (x) { return x !== d; }) : elec.dias.concat(d);
@@ -658,7 +720,7 @@
       elec.ya = estaba ? '' : d;
     }
     pintarNoches();
-    if (g) return alPaso(!ev.detail);
+    if (g && !quita) return alPaso(!ev.detail);
     if (!ev.detail) { var x = document.getElementById(b.id); if (x) x.focus({ preventScroll: true }); } // con teclado, el foco sigue en lo tocado
   });
 
@@ -678,7 +740,7 @@
       '<div class="ins-lema"><h1 lang="en">Cool girls <i>play football</i></h1><p>' + esc(t('portada.entrada')) + '</p></div></header>' +
       '<section class="ins-elige" id="ins-elige"></section>' +
       '<section class="ins-pasos-p"><h2>' + esc(t('portada.pasosTitulo')) + '</h2><ol>' + t('portada.pasos').map(function (x) { return '<li><h3>' + esc(x[0]) + '</h3><p>' + esc(x[1]) + '</p></li>'; }).join('') + '</ol>' +
-        '<p class="ins-ya">' + esc(t('portada.jugadora')) + ' <a href="?f=jugadora" data-ir="f=jugadora">' + esc(t('portada.jugadoraBoton')) + ' ›</a></p></section>' +
+        '</section>' +
       '<section class="ins-faq"><h2>' + esc(t('portada.faq')) + '</h2>' + faq.map(function (x) { return '<details><summary>' + esc(x[0]) + '</summary><p>' + esc(x[1]) + '</p></details>'; }).join('') +
         (TT.WHATSAPP ? '<div class="ins-contacto"><a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '') + '</section>' +
       '<div class="ins-lleva" id="ins-lleva" role="status" hidden></div>';
@@ -889,8 +951,9 @@
     var op = function (v, a, b) { return '<button type="button" class="ins-op" data-jugado="' + v + '"><b>' + esc(t(a)) + '</b><span>' + esc(t(b)) + '</span></button>'; };
     raiz.innerHTML = '<div class="ins-una"><div id="ins-llevas"></div><div id="ins-aviso-borrador"></div><form id="ins-form" novalidate>' +
       parte('donde', volver() + '<h1 tabindex="-1">' + esc(t('equipo.titulo')) + '</h1><p>' + esc(t('equipo.para')) + '</p>' + elegirCompeticion(p.c || '', t('equipo.competicionAyuda')) + '<div id="ins-noches-eq"></div>') +
-      // T0836 · «Sí, ya jugamos»: la capitana entra con un código a su correo y solo repasa.
+      // T0836 · «Volver a inscribir a mi equipo»: la capitana entra con un código a su correo y solo repasa.
       parte('q0', '<h1 tabindex="-1">' + esc(t('equipo.jugado')) + '</h1>' + op('si', 'equipo.jugadoSi', 'equipo.jugadoSiAyuda') + op('no', 'equipo.jugadoNo', 'equipo.jugadoNoAyuda') +
+        '<button type="button" class="ins-op" data-soy-jugadora><b>' + esc(t('equipo.yaEsta')) + '</b><span>' + esc(t('equipo.yaEstaAyuda')) + '</span></button>' + // T1259
         '<div hidden>' + ficha('radio', 'jugado', 'si', '') + ficha('radio', 'jugado', 'no', '') + '</div>') +
       parte('codigo', '<h1 tabindex="-1">' + esc(t('codigo.titulo')) + '</h1><p>' + esc(t('codigo.para')) + '</p><div id="ins-codigo"></div>') +
       parte('1', cab(1, 'equipo.paso1') +
@@ -1068,7 +1131,8 @@
         COD.manual = false;
         var r = f.querySelector('input[name="jugado"][value="' + j.getAttribute('data-jugado') + '"]');
         r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
-      } else if (a) mostrar(a.getAttribute('data-a-paso'), true);
+      } else if (de('[data-soy-jugadora]')) comoJugadora(elegida());
+      else if (a) mostrar(a.getAttribute('data-a-paso'), true);
       else if (de('[data-atras]')) { if (history.state && history.state.paso) history.back(); else mostrar(anterior(), 'atras'); }
       else if (de('[data-idioma-eq]')) { document.getElementById('ins-idi').hidden = false; document.getElementById('ins-idi-p').hidden = true; var i = f.querySelector('[name="IDIOMA"]:checked'); if (i) i.focus(); }
       else abrirFila(f, ev);
@@ -1212,7 +1276,7 @@
 
   /* ----- T0836 · el equipo que ya juega: la capitana entra con un código a su correo ----- */
   /*
-   * «¿Ya jugáis…?» → «Sí» → su correo y el código que le manda Supabase Auth (el mismo de la entrada del área, T0391) → sus
+   * «¿Qué quieres hacer?» → «Volver a inscribir a mi equipo» → su correo y el código que le manda Supabase Auth (el mismo de la entrada del área, T0391) → sus
    * equipos (inscripciones_mis_equipos, con su sesión) → quién viene → inscripciones_reinscribir → «Dentro». La base dice qué
    * equipos son suyos y qué se puede; aquí solo se pinta (maquetas de T0813, P1 a P3, y de T0836). Sin ningún equipo con ese
    * correo, o si no le llega el código, la inscripción entera de siempre (con la lista de equipos de otros años).
@@ -1220,20 +1284,20 @@
   var COD = { p: {}, correo: '', d: null, c: null, manual: false, dias: [], faltan: false };
   var sesionMem = null;
   var KS = 'ins_sesion_' + ENTORNO;
-  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) {} return sesionMem || deLaApp(); }
+  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) { /* sin sitio: la de memoria */ } return sesionMem || deLaApp(); }
   /**
    * T1217 · Quien ya ha entrado en la app de Konamigas (la misma web: direcciones.js) no vuelve a pedir un código aquí. Con «No soy
    * yo» o «Usar otro correo», esta pestaña deja de usarla, sin cerrarla en la app.
    */
   var KO = KS + '_otro', otroMem = false, renovando = null;
   function deLaApp() {
-    try { if (otroMem || sessionStorage.getItem(KO)) return null; } catch (e) {}
+    try { if (otroMem || sessionStorage.getItem(KO)) return null; } catch (e) { /* sin sitio: manda otroMem */ }
     var D = window.DIRECCIONES, g = D && D.guardada ? D.guardada() : null;
     if (!g || !!g.local !== (ENTORNO === 'local')) return null;
     return g.local ? { correo: g.local, access_token: 'local', expires_at: 0, app: g } :
       { correo: g.correo || '', access_token: g.access_token || 'caducada', refresh_token: g.refresh_token, expires_at: g.access_token ? g.expires_at || 0 : 0, app: g };
   }
-  function otraPersona() { sesionGuardar(null); otroMem = true; MIA = null; try { sessionStorage.setItem(KO, '1'); } catch (e) {} }
+  function otraPersona() { sesionGuardar(null); otroMem = true; MIA = null; try { sessionStorage.setItem(KO, '1'); } catch (e) { /* queda en otroMem */ } }
   /** La llave de la sesión de la app; si ha caducado, se renueva y se deja donde estaba, para la app. En local la da local.js. */
   function tokenApp(s, sin) {
     if (s.app.local) return fetch('/_local/supabase/sesion', { method: 'POST', body: JSON.stringify({ correo: s.app.local }) })
@@ -1248,7 +1312,7 @@
     }, function (e) { renovando = null; throw e; });
     return renovando;
   }
-  function sesionGuardar(s) { sesionMem = s; try { if (s) sessionStorage.setItem(KS, JSON.stringify(s)); else sessionStorage.removeItem(KS); } catch (e) {} }
+  function sesionGuardar(s) { sesionMem = s; try { if (s) sessionStorage.setItem(KS, JSON.stringify(s)); else sessionStorage.removeItem(KS); } catch (e) { /* queda en sesionMem */ } }
   function ahora() { return Math.floor(Date.now() / 1000); }
   function auth(ruta, cuerpo) {
     if (!SB.url) return Promise.reject(new Error(t('general.sinConexion')));
@@ -1351,7 +1415,7 @@
         campo('ins-cod-num', t('codigo.codigo'), '<input id="ins-cod-num" class="ins-cod-num" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">', t('codigo.llega')) +
         '<button type="button" class="ins-enl" data-codigo="otro">' + esc(t('codigo.otro')) + '</button>' +
         (dev ? ' <button type="button" class="ins-enl" data-codigo="buzon">' + esc(t('codigo.buzon')) + '</button><div id="ins-cod-buzon"></div>' : '') +
-        '<p class="ins-ayuda">' + esc(t('codigo.noLlega')) + ' <button type="button" class="ins-enl" data-codigo="manual">' + esc(t('codigo.entera')) + '</button></p>' +
+        '<p class="ins-ayuda">' + esc(t('codigo.noLlega')) + '</p><p><button type="button" class="ins-enl" data-codigo="manual">' + esc(t('codigo.entera')) + '</button></p><p><button type="button" class="ins-enl" data-codigo="jugadora">' + esc(t('codigo.soyJugadora')) + '</button></p>' +
       '</div></div>';
   }
   /** Lo que toca ahora con el código: seguir (ya ha entrado), entrar (ya lo ha pedido) o pedirlo; y su botón abajo. */
@@ -1389,6 +1453,7 @@
     if (que === 'volver') { EQ.vuelve = 'q0'; pintarEquipo(COD.p); window.scrollTo(0, 0); return; }
     if (que === 'manual') { if (COD.faltan) { ir('f=equipo&busca=si'); return; } COD.manual = true; pintarEquipo(COD.p); window.scrollTo(0, 0); return; }
     if (que === 'salir' || que === 'otroCorreo') { otraPersona(); COD.enviado = false; COD.correo = ''; COD.manual = false; aCodigo(''); return; }
+    if (que === 'jugadora') { comoJugadora(c || COD.c); return; }
     if (que === 'lista') { pantallaElegir(); return; }
     if (que === 'equipo') {
       var e = (COD.d.equipos || []).filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
@@ -1455,10 +1520,13 @@
     return '<div class="ins-cod-eq' + (claro ? ' claro' : '') + '"' + (h ? ' style="--eq:#' + h + '"' : '') + '><h1>' + esc(e.nombre) + '</h1><p>' + esc(jugais(e, true)) + '</p></div>';
   }
 
+  /** T1259 · Su formulario, con la liga que traía y «Tengo equipo» ya marcado. */
+  function comoJugadora(c) { ir('f=jugadora&tengo=1' + (c ? '&c=' + encodeURIComponent(c.id) : '')); }
+
   function pantallaSinEquipos() {
+    var op = function (que, a, b) { return '<button type="button" class="ins-op" data-codigo="' + que + '"><b>' + esc(t('codigo.' + a)) + '</b><span>' + esc(t('codigo.' + b)) + '</span></button>'; };
     raiz.innerHTML = atras() + '<div class="ins-estrecho"><h1>' + esc(t('codigo.sinTitulo')) + '</h1><p>' + esc(t('codigo.sinTexto', { C: (sesionLeer() || {}).correo || COD.correo })) + '</p>' +
-      '<p>' + esc(t('codigo.sinOtra')) + '</p><button type="button" class="ins-boton secundario" data-codigo="otroCorreo">' + esc(t('codigo.probarOtro')) + '</button>' +
-      '<button type="button" class="ins-boton" data-codigo="manual">' + esc(t('codigo.entera')) + '</button><p class="ins-ayuda">' + esc(t('codigo.enteraAyuda')) + '</p></div>';
+      op('jugadora', 'soyJugadora', 'soyJugadoraAyuda') + op('otroCorreo', 'probarOtro', 'sinOtra') + op('manual', 'entera', 'enteraAyuda') + '</div>';
     window.scrollTo(0, 0);
   }
   function pantallaElegir() {
@@ -1565,6 +1633,13 @@
 
   /* ----- cada jugadora ----- */
 
+  /** T1259 · Con equipo se juega la noche del equipo: se dice, para que nadie crea que ha elegido días. En un torneo de un día, nada. */
+  function nocheEquipo(c, e) {
+    if (!c || !e || esKopa(c) || corta(c)) return '';
+    var d = String(e.liga || '').split(' · ')[0];
+    return d && t('dias.' + d) !== 'dias.' + d ? t('jugadora.nocheEquipo', { D: diasDe(d) }) : t('jugadora.nochePorConfirmar');
+  }
+
   function pintarJugadora(p) {
     var A = TT.es.acepta, oblig = Object.keys(A).filter(function (k) { return A[k].obligatoria; });
     var cp = comp(p.c);
@@ -1573,7 +1648,7 @@
     var interes = String(p.i || '').split(',').map(function (id) { return cp && (cp.equipos || []).filter(function (e) { return e.id === id; })[0]; }).filter(Boolean);
     raiz.innerHTML = conResumen(t('jugadora.titulo'), '<p>' + esc(t('jugadora.para')) + ' <b>' + esc(t('jugadora.paga')) + '</b><br><span class="ins-ayuda">' + esc(t('jugadora.repetir')) + '</span></p><div id="ins-aviso-borrador"></div><div id="ins-aviso-mia"></div>',
       '<form id="ins-form" novalidate>' +
-      (enlace ? '<div class="ins-enlace-eq" id="ins-enlace-eq"><p>' + esc(t('jugadora.teInscribes')) + '</p><b>' + esc(enlace.nombre) + '</b>' + pequenas([cp.nombre, opcionTxt(enlace.liga)]) +
+      (enlace ? '<div class="ins-enlace-eq" id="ins-enlace-eq"><p>' + esc(t('jugadora.teInscribes')) + '</p><b>' + esc(enlace.nombre) + '</b>' + pequenas([cp.nombre, opcionTxt(enlace.liga), enlace.liga ? '' : nocheEquipo(cp, enlace)]) +
         '<button type="button" class="ins-enl" id="ins-cambiar">' + esc(t('jugadora.enlaceOtro')) + ' ' + esc(t('general.cambiar')) + '</button></div>' : '') +
       (interes.length ? '<div class="ins-interes" id="ins-interes"></div>' : '') +
       '<div id="ins-elegir"' + (enlace ? ' hidden' : '') + '>' + elegirCompeticion(p.c || '', t('jugadora.competicionAyuda'), true) + '<div id="ins-equipo"></div></div>' +
@@ -1630,7 +1705,7 @@
       '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
       infoBasica() + '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('jugadora.boton')) + '</button></form>');
     var f = document.getElementById('ins-form');
-    var b = borrador(f, 'jugadora_' + [p.c, p.e, p.i].filter(Boolean).join('_'), (p.c ? ['ID_COMPETICION'] : []).concat(p.e || p.i || p.sin ? ['ID_INSCRIPCION_EQUIPO', 'TIENE'] : []));
+    var b = borrador(f, 'jugadora_' + [p.c, p.e, p.i].filter(Boolean).join('_'), (p.c ? ['ID_COMPETICION'] : []).concat(p.e || p.i || p.sin ? ['ID_INSCRIPCION_EQUIPO', 'TIENE'] : p.tengo ? ['TIENE'] : [])); // T1259 · con tengo=1, un borrador de «busco equipo» no lo cambia
     document.getElementById('ins-aviso-borrador').innerHTML = avisoBorrador(b);
     var quiere = p.e || (interes.length || p.sin ? 'SIN' : ''), verTodos = false;
     function pintarInteres() {
@@ -1652,7 +1727,7 @@
     function equipos() {
       var c = elegida(), d = document.getElementById('ins-equipo');
       if (!c) { d.innerHTML = ''; camiseta(); return; }
-      var sel = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || quiere, tiene = marcadas(f, 'TIENE')[0] || (sel === 'SIN' ? 'no' : sel ? 'si' : '');
+      var sel = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || quiere, tiene = marcadas(f, 'TIENE')[0] || (sel === 'SIN' ? 'no' : sel || p.tengo ? 'si' : '');
       // Primero, si tiene equipo o lo busca (Javi: «busco equipo» no puede quedar escondido al final de la lista).
       d.innerHTML = grupo('TIENE', t('jugadora.tienes'), '<div class="ins-opciones ins-dos-op">' +
           ficha('radio', 'TIENE', 'si', '<b>' + esc(t('jugadora.conEquipo')) + '</b><small>' + esc(t('jugadora.conEquipoAyuda')) + '</small>', tiene === 'si') +
@@ -1660,7 +1735,7 @@
         '<input type="radio" name="ID_INSCRIPCION_EQUIPO" value="SIN" hidden tabindex="-1"' + (tiene === 'no' ? ' checked' : '') + '>' +
         '<div id="ins-con-equipo"' + (tiene === 'si' ? '' : ' hidden') + '>' +
         grupo('ID_INSCRIPCION_EQUIPO', t('jugadora.equipo'), (c.equipos.length > 6 ? '<input type="search" id="buscar-equipo" placeholder="' + esc(t('general.buscar')) + '" autocomplete="off">' : '') +
-          '<div class="ins-equipos ins-opciones lista" id="lista-equipos"></div>' +
+          '<div class="ins-equipos ins-opciones lista" id="lista-equipos"></div><p class="ins-noche-eq" id="ins-noche-eq" role="status" hidden></p>' +
           '<div class="ins-nosale"><p>' + esc(t('jugadora.noSale')) + '</p><a href="?f=equipo" data-ir="f=equipo">' + esc(t('jugadora.noSaleCapitana')) + ' ›</a></div>', t('jugadora.equipoAyuda')) + '</div>';
       listaEquipos(sel === 'SIN' ? '' : sel);
       b.poner();
@@ -1715,6 +1790,8 @@
     }
     function camiseta() {
       var d = document.getElementById('ins-camiseta'), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '';
+      var ne = document.getElementById('ins-noche-eq'), ce = elegida();
+      if (ne) { ne.textContent = nocheEquipo(ce, ce && (ce.equipos || []).filter(function (e) { return e.id === ie; })[0]); ne.hidden = !ne.textContent; }
       if (!ie || ie === 'SIN') { d.innerHTML = '<p class="ins-ayuda">' + esc(t('jugadora.eligeEquipo')) + '</p>'; alDia(); return; }
       var tallas = '<select id="TALLA" name="TALLA"><option value="">' + esc(t('jugadora.tallaElige')) + '</option>' + (datos.tallas || []).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>';
       var x = dorsales[ie];
@@ -1727,7 +1804,7 @@
           });
         return;
       }
-      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '') + '<figcaption><span>' +
+      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '', x.diseno) + '<figcaption><span>' +
         esc(x.color ? (x.color.nombre || t('jugadora.tuColor')) : t('jugadora.sinColor')) + '</span><b id="ins-cam-num">' + esc(t('jugadora.camElige')) + '</b><span id="ins-cam-talla">' +
         esc(t('jugadora.camTallaSin')) + '</span></figcaption></figure><div class="ins-cam-elige">' +
         grupo('COMBINACION', t('jugadora.dorsal'), '<div class="ins-opciones">' + x.libres.map(function (l) {
@@ -1769,7 +1846,7 @@
       var cam = document.getElementById('ins-cam'), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', x = dorsales[ie];
       if (!cam || !x) return;
       var v = lo(), d = /^\d{1,2}$/.test(v.DORSAL) ? String(Number(v.DORSAL)) : '';
-      cam.querySelector('svg').outerHTML = dibujoCamiseta(x.color, d);
+      cam.querySelector('svg').outerHTML = dibujoCamiseta(x.color, d, x.diseno);
       // T0872 · Al lado (en el móvil) o debajo (en el ordenador), lo elegido en palabras.
       document.getElementById('ins-cam-num').textContent = d ? t('jugadora.camDorsal', { D: d }) : t('jugadora.camElige');
       document.getElementById('ins-cam-talla').textContent = v.TALLA ? t('jugadora.tallaEt', { T: v.TALLA }) : t('jugadora.camTallaSin');
@@ -1948,7 +2025,7 @@
       (r.vuelve ? '<p>' + esc(t('jugadora.guardada')) + '</p>' : '') +
       (v.EXTRA ? '<p class="ins-aviso-ambar">' + esc(t('jugadora.suplementoHecho')) + '</p>' : '') +
       (r.sinEquipo ? '<p class="ins-ayuda">' + esc(t('banco.siEncuentras')) + ' <a href="?f=banco&t=salir" data-ir="f=banco&t=salir">' + esc(t('banco.salir')) + '</a></p>' : '') +
-      (!r.sinEquipo && x ? '<figure class="ins-cam ins-cam-grande">' + dibujoCamiseta(x.color, String(Number(v.DORSAL))) + '<figcaption>' + esc(t('jugadora.tuCamiseta', { D: v.DORSAL, T: v.TALLA })) + '</figcaption></figure>' : '') +
+      (!r.sinEquipo && x ? '<figure class="ins-cam ins-cam-grande">' + dibujoCamiseta(x.color, String(Number(v.DORSAL)), x.diseno) + '<figcaption>' + esc(t('jugadora.tuCamiseta', { D: v.DORSAL, T: v.TALLA })) + '</figcaption></figure>' : '') +
       '</div><div class="ins-estrecho">' +
       (!r.sinEquipo ? '<div class="ins-bloque"><h3>' + esc(t('jugadora.ahora')) + '</h3><ul>' + t('jugadora.ahoraTexto').map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul></div>' +
         '<div class="ins-aviso"><p><b>' + esc(t('jugadora.compartir')) + '</b></p>' + compartir(url, t('jugadora.mensaje', { EQUIPO: r.equipo, URL: url })) + '</div>' : '') +
@@ -2156,7 +2233,7 @@
     if (queCodigo() !== 'seguir') pintarEntrar(fs, null); // sin haber entrado, directamente su correo
   }
 
-  /* T1217 · «Nos faltan jugadoras» de un equipo ya inscrito: el correo de la capitana y su código (como en «Sí, ya jugamos») y cuántas. */
+  /* T1217 · «Nos faltan jugadoras» de un equipo ya inscrito: el correo de la capitana y su código (como en «Volver a inscribir a mi equipo») y cuántas. */
   function pintarFaltan() {
     if (queCodigo() !== 'seguir') return pantallaCodigoFaltan();
     raiz.innerHTML = esqueleto('ficha');
@@ -2201,41 +2278,12 @@
     window.scrollTo(0, 0);
   }
 
-  /**
-   * T0872 · La camiseta por detrás, como las de verdad (fotos de Javi): lisa, de manga corta y cuello redondo, con el color del
-   * equipo (sin color, en gris), el K. pequeño bajo el cuello y el dorsal con las cifras de Konamigas (web/konamigas/dorsales/,
-   * cada una con su K. hueco, que deja ver el color). El número, en blanco, o en azul marino si la camiseta es clara. Plana:
-   * los pliegues y costuras son sombras y líneas del mismo color, sin degradados. Sin dorsal (o con uno que no es un número),
-   * solo la camiseta.
-   */
-  var CIFRAS = [163, 107, 166, 165, 178, 166, 163, 155, 165, 163], CIFRA_ALTO = 354, DORSALES = AQUI + '../dorsales/', nCamiseta = 0;
-  function dibujoCamiseta(color, dorsal) {
-    var hex = color && /^#[0-9A-Fa-f]{6}$/.test(color.hex) ? color.hex : '#D5DAE6';
-    var rgb = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }), claro = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 150;
-    var tinta = claro ? '#020252' : '#FFFFFF', f = claro ? 0.22 : 0.32, sombra = claro ? 0.07 : 0.12;
-    var linea = '#' + rgb.map(function (v) { return ('0' + Math.round(v * (1 - f)).toString(16)).slice(-2); }).join('');
-    var d = /^\d{1,2}$/.test(String(dorsal == null ? '' : dorsal).trim()) ? String(Number(String(dorsal).trim())) : '';
-    var cuerpo = 'M92 20 C104 28 136 28 148 20 L186 33 C200 40 214 64 228 92 L198 110 L180 88 C182 132 183 200 183 246 C150 251 90 251 57 246 C57 200 58 132 60 88 L42 110 L12 92 C26 64 40 40 54 33 Z';
-    var h = '<svg viewBox="0 0 240 262" role="img" aria-label="' + esc([color && color.nombre, d].filter(Boolean).join(' ')) + '">' +
-      '<path d="' + cuerpo + '" fill="' + hex + '" stroke="' + linea + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="M60 88 C58 140 58 200 57 246 L72 247 C70 196 70 140 72 96 Z" fill="#000" opacity="' + sombra + '"/>' +
-      '<path d="M180 88 C182 140 182 200 183 246 L168 247 C170 196 170 140 168 96 Z" fill="#000" opacity="' + (sombra * 0.7) + '"/>' +
-      '<path d="M54 33 C58 52 60 70 60 88 M186 33 C182 52 180 70 180 88" fill="none" stroke="' + linea + '" stroke-width="1.2" opacity=".8"/>' +
-      '<path d="M18 85 L47 102 M222 85 L193 102" stroke="' + linea + '" stroke-width="1.2" opacity=".7"/>' +
-      '<path d="M57 239 C90 244 150 244 183 239" fill="none" stroke="' + linea + '" stroke-width="1.2" stroke-dasharray="3 2.5" opacity=".7"/>' +
-      '<path d="M92 20 C104 28 136 28 148 20 L148 25 C136 33 104 33 92 25 Z" fill="' + linea + '" opacity=".55"/>' +
-      '<g transform="translate(115 40) scale(' + (10 / 750.51) + ')" fill="' + tinta + '"><path d="M394.79,841.75H0V.26l309.79-.26-94.53,343.27L437.27.37h313.24s-290.79,364.93-388.25,530.28c-97.46,165.35,32.54,311.1,32.54,311.1Z"/><circle cx="571.79" cy="664" r="178"/></g>';
-    if (d) {
-      // Cada cifra es una imagen (blanco sobre negro) que hace de máscara: se pinta lo blanco, con la tinta; el contraste alto deja
-      // fuera lo gris de los bordes.
-      var alto = 100, arriba = 98, hueco = 5, anchos = d.split('').map(function (c) { return CIFRAS[c] * alto / CIFRA_ALTO; });
-      var x = 120 - (anchos.reduce(function (a, b) { return a + b; }, 0) + hueco * (anchos.length - 1)) / 2, id = 'ins-dorsal-' + (++nCamiseta), m = '';
-      d.split('').forEach(function (c, i) { m += '<image href="' + esc(DORSALES + c + '.png') + '" x="' + x.toFixed(1) + '" y="' + arriba + '" width="' + anchos[i].toFixed(1) + '" height="' + alto + '"/>'; x += anchos[i] + hueco; });
-      h += '<filter id="' + id + 'f" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="4" intercept="-2"/><feFuncG type="linear" slope="4" intercept="-2"/><feFuncB type="linear" slope="4" intercept="-2"/></feComponentTransfer></filter>' +
-        '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="262"><g filter="url(#' + id + 'f)">' + m + '</g></mask>' +
-        '<rect width="240" height="262" fill="' + tinta + '" mask="url(#' + id + ')"/>';
-    }
-    return h + '</svg>';
+  /** T0872, T1252 · La camiseta que va a llevar, por detrás: la de siempre (../camiseta.js), con el diseño de su competición (como lo da
+   *  la base) y su dorsal. Sin color, en gris; sin dorsal (o con uno que no es un número), solo la camiseta. */
+  function dibujoCamiseta(color, dorsal, diseno) {
+    var K = window.KN_CAMISETA, d = /^\d{1,2}$/.test(String(dorsal == null ? '' : dorsal).trim()) ? String(Number(dorsal)) : null;
+    return K.svg({ hex: K.color(color && color.hex) || '#D5DAE6', tinta: color && color.estampado, diseno: K.leer(diseno), lado: 'e', dorsal: d })
+      .replace('aria-hidden="true"', 'role="img" aria-label="' + esc([color && color.nombre, d].filter(Boolean).join(' ')) + '"');
   }
 
   /**
@@ -2279,7 +2327,7 @@
     var d = document.getElementById('ins-color'), r = colorDe;
     if (!d || !r) return;
     var h = '<p class="ins-color-eq"><b>' + esc(r.equipo) + '</b>' + pequenas([opcionTxt(r.liga)]) + '</p>';
-    if (r.mio) h += '<figure class="ins-cam ins-color-mio">' + dibujoCamiseta(r.mio, ' ') + '<figcaption>' + esc(t('color.vuestro', { C: r.mio.nombre })) + '</figcaption></figure>' +
+    if (r.mio) h += '<figure class="ins-cam ins-color-mio">' + dibujoCamiseta(r.mio, ' ', r.diseno) + '<figcaption>' + esc(t('color.vuestro', { C: r.mio.nombre })) + '</figcaption></figure>' +
       '<p class="ins-ayuda">' + esc(t(r.fijo ? 'color.fijo' : 'color.cambiar')) + '</p>';
     if (hecho) h += '<p class="ins-aviso ins-color-hecho" role="status">' + esc(hecho) + '</p>';
     if (error) h += '<p class="ins-error" role="alert">' + esc(error) + '</p>';
@@ -2288,7 +2336,7 @@
     else if (!r.fijo) h += '<p>' + esc(t('color.elige')) + '</p><div class="ins-colores">' + r.colores.map(function (c) {
         var mio = r.mio && r.mio.id === c.id, cogido = !!c.de && !mio;
         return '<button type="button" class="ins-color' + (mio ? ' mio' : '') + '" data-color="' + esc(c.id) + '" data-nombre="' + esc(c.nombre) + '"' + (cogido || mio || eligiendo ? ' disabled' : '') + '>' +
-          '<span class="ins-color-cam">' + dibujoCamiseta(c, ' ') + '</span><b>' + esc(c.nombre) + '</b><small>' + esc(mio ? t('color.vuestroCorto') : cogido ? t('color.cogido', { E: c.de }) : t('color.libre')) + '</small></button>';
+          '<span class="ins-color-cam">' + dibujoCamiseta(c, ' ', r.diseno) + '</span><b>' + esc(c.nombre) + '</b><small>' + esc(mio ? t('color.vuestroCorto') : cogido ? t('color.cogido', { E: c.de }) : t('color.libre')) + '</small></button>';
       }).join('') + '</div><p><button type="button" class="ins-boton secundario" data-color-ver>' + esc(t('color.actualizar')) + '</button></p>';
     d.innerHTML = h;
   }
@@ -2362,7 +2410,7 @@
   /*
    * La base no deja seguir sin su sesión a una jugadora (o capitana) que ya está y tiene correo: responde la pista «entrar» con su
    * correo tapado (y salir del banco, «sesion»). Aquí, en el sitio del aviso, su correo (el del formulario) y el código de Supabase
-   * Auth (pedirCodigo/entrarCodigo, como la capitana de «Sí, ya jugamos»); al entrar, el mismo formulario se vuelve a enviar, ya
+   * Auth (pedirCodigo/entrarCodigo, como la capitana de «Volver a inscribir a mi equipo»); al entrar, el mismo formulario se vuelve a enviar, ya
    * con la sesión (llamar la usa si la hay). Lo rellenado no se toca.
    */
   var ENT = { f: null, correo: '', tapado: '', enviado: false };
@@ -2434,7 +2482,7 @@
     var lg = ev.target.closest && ev.target.closest('[data-lang]');
     if (lg) { LANG = lg.getAttribute('data-lang'); guardado('ins_lang', LANG); if (EQ.guardar) EQ.guardar(); if (datos) pintar(); else cabecera(); return; }
     var ct = ev.target.closest && ev.target.closest('[data-copiar]');
-    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).catch(function () {}); ct.textContent = t('general.copiado') + ': ' + tel; return; }
+    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).then(function () { ct.textContent = t('general.copiado') + ': ' + tel; }, function () { ct.textContent = tel; /* sin portapapeles: el número, para cogerlo a mano */ }); return; }
     var cp = ev.target.closest && ev.target.closest('#ins-copiar');
     if (cp) {
       var i = document.getElementById('ins-url'); i.select();

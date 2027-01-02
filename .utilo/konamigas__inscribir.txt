@@ -8,10 +8,13 @@ inscripciones/index.html
 inscripciones/versiones.json
 konamigas/cabecera.css
 konamigas/cabecera.js
+konamigas/camiseta.js
+konamigas/competiciones/tela-e.webp
+konamigas/competiciones/tela-f.webp
 konamigas/direcciones.js
 konamigas/icono-180.png
 konamigas/icono-192.png
-konamigas/inscribir/compartir.png
+konamigas/inscribir/compartir.jpg
 konamigas/inscribir/index.html
 konamigas/inscribir/inscripciones.css
 konamigas/inscribir/inscripciones.js
