@@ -12,6 +12,8 @@ kanban4/tablas.js
 konamigas/cabecera.css
 konamigas/cabecera.js
 konamigas/camiseta.js
+konamigas/competiciones/tela-e.webp
+konamigas/competiciones/tela-f.webp
 konamigas/direcciones.js
 konamigas/entrada.js
 konamigas/icono-180.png
@@ -19,6 +21,7 @@ konamigas/icono-192.png
 konamigas/icono-512.png
 konamigas/logotipo.svg
 konamigas/marca.css
+konamigas/plataforma/compartir.jpg
 konamigas/plataforma/index.html
 konamigas/plataforma/manifest.webmanifest
 konamigas/plataforma/montaje.js
