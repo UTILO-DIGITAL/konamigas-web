@@ -1,6 +1,31 @@
 {
-  "version": "5.56-1.12",
+  "version": "5.58-1.13",
   "versiones": [
+    {
+      "v": "5.58-1.13",
+      "fecha": "02/01/2027",
+      "novedades": [
+        "Al compartir un partido, la imagen lleva las camisetas de los dos equipos, y para Instagram puedes elegir historia o publicación.",
+        "Quien gestiona una liga tiene «Mensaje para el grupo»: los partidos, los resultados, la clasificación, un cambio o un partido aplazado, listos para mandar a las capitanas por WhatsApp.",
+        "Cuando no hay ligas abiertas, en Inscripciones se puede dejar el correo para recibir un aviso en cuanto abra la que buscas.",
+        "En Temporada ves cuántas personas esperan a que abra una liga y las avisas por correo con un botón.",
+        "Al cerrar la sesión no queda nada tuyo en ese móvil u ordenador y, si tenías avisos, dejan de llegar ahí.",
+        "Añade un partido a tu calendario con un toque. En el iPhone también puedes añadir todos los de tu equipo, y si uno cambia de hora se cambia solo.",
+        "En Temporada, «Equipos inscritos» abre las plazas que quedan cada noche, lo que falta por cobrar y qué le falta a cada equipo, y desde ahí se recuerda la señal o se apunta un cobro.",
+        "En Inscripciones, al elegir una liga en el móvil puedes seguir yendo a Competiciones, y otro toque en la liga la desmarca.",
+        "Al abrir un partido se ve quién va de cada equipo, con una barra que enseña los nombres al tocarla.",
+        "La capitana puede pedir desde el partido que se corrija el resultado o aplazarlo, y ve ahí la respuesta.",
+        "La web explica cómo se aplaza un partido y cuánto cuesta.",
+        "Un socio puede abrir el acta tal como la ve un árbitro, sin guardar nada.",
+        "En Inscripciones, las listas de espera de las ligas completas se ven ahora como botones.",
+        "La camiseta de cada equipo es la misma en la web, en las imágenes para compartir y en la plataforma, con los sponsors de su competición.",
+        "En Inscripciones, quien se apunta a un equipo ya inscrito tiene su propio botón y ve qué noche juega su equipo, sin pasar por la inscripción del equipo.",
+        "Si algo se guarda solo a medias (una factura, un cobro o los apuntes de una reunión), la pantalla lo dice y te explica cómo arreglarlo.",
+        "En la web de competiciones se puede buscar a una jugadora por su nombre y su apellido.",
+        "Los equipos y las jugadoras salen con su camiseta, y la ficha de una jugadora dice cuándo juega.",
+        "Al compartir un partido se ve una imagen con las camisetas de los dos equipos."
+      ]
+    },
     {
       "v": "5.56-1.12",
       "fecha": "01/01/2027",

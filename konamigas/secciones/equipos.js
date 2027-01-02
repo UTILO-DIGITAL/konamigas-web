@@ -65,7 +65,7 @@
    *  lo han rellenado (capitana que la apunta, nada aceptado) no cuentan. Las que buscan equipo lo aceptan siempre. */
   function sinDatos(j) { return !si(j.ACEPTA_DATOS) && !si(j.BUSCA_EQUIPO) && (si(j.ACEPTA_NORMAS) || si(j.ACEPTA_RESPONSABILIDAD) || si(j.ACEPTA_DERECHOS_IMAGEN)); }
   /** T1168 · Cómo se escribe a un equipo con la capitana menor (VIA de la base), para el gestor. */
-  var NOTA_VIA = { Grupo: 'Es menor: escríbele en el grupo de capitanas', Contacto: 'Persona adulta del equipo', Falta: 'Es menor y falta la persona adulta: díselo a una socia' };
+  var NOTA_VIA = { Grupo: 'Es menor: escríbele en el grupo de capitanas', Contacto: 'Persona adulta del equipo', Falta: 'Es menor y falta la persona adulta: díselo a un socio' };
   /** Los motivos para dar un aviso por bueno (Javi, 04/12/2026: de una lista, con una línea opcional). */
   var MOTIVOS = {
     pocas: ['Lo están arreglando ellas', 'Juegan así, lo sabemos'],
@@ -804,12 +804,15 @@
       if (url.searchParams.get('temporada')) { S.temp = url.searchParams.get('temporada'); S.sel = ''; S.vista = 'equipos'; url.searchParams.delete('temporada'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (url.searchParams.get('que')) { S.FC.que = QUE_C.some(function (x) { return x[0] === url.searchParams.get('que'); }) ? url.searchParams.get('que') : 'todo'; url.searchParams.delete('que'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (SOCIO && url.searchParams.get('vista') === 'cobros') { S.vista = 'cobros'; url.searchParams.delete('vista'); history.replaceState(history.state, '', url.pathname + url.search); }
+      // T1249 · Desde las inscripciones de Temporada (data-encima): solo una ventana de aquí (?abrir=cobro|senal&ie=…) y, al cerrarla, se vuelve.
+      var abrirV = url.searchParams.get('abrir') || '', abrirIe = url.searchParams.get('ie') || '', deFuera = false;
+      if (abrirV) { url.searchParams.delete('abrir'); url.searchParams.delete('ie'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (url.searchParams.get('ficha')) { S.sel = url.searchParams.get('ficha'); if (/^(J|JUG|IJ|SE)[0-9]/.test(S.sel) && SOCIO) S.vista = 'jugadoras'; }
       if (url.searchParams.get('liga') || url.searchParams.get('ficha')) {
         url.searchParams.delete('liga'); url.searchParams.delete('ficha'); history.replaceState(history.state, '', url.pathname + url.search);
       }
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
-      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
+      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
       el.classList.add('aj5', 'eq5');
       el.innerHTML = '<div class="aj5-barra eq5-barra">' +
@@ -1154,7 +1157,7 @@
           (SOCIO && e.NOTAS ? ap('Notas', '', '<p class="eq5-nota">' + texto(e.NOTAS) + '</p>') : '') +
           (SOCIO && (e.FACTURA_NOMBRE || e.FACTURA_NIF) ? ap('Factura', '', dl([['A nombre de', texto(e.FACTURA_NOMBRE || '')], ['NIF', texto(e.FACTURA_NIF || '')], ['Dirección', texto(e.FACTURA_DIRECCION || '')], ['Correo', texto(e.FACTURA_EMAIL || '')]])) : '') +
           pospuestosHtml(posp) +
-          (SOCIO ? '' : '<p class="aj5-nota">Sin datos personales ni pagos: eso lo llevan las socias.</p>') +
+          (SOCIO ? '' : '<p class="aj5-nota">Sin datos personales ni pagos: eso lo llevan los socios.</p>') +
           (SOCIO ? accionesEquipo(e, baja) : '');
       }
 
@@ -1184,7 +1187,7 @@
       }
       function formDiaNoPuede(e) {
         formulario('Añadir día', e.NOMBRE + ' no pueden', campo('Día', inp('f-np-dia', '', 'date', ' min="' + hoy() + '" required'), 'Solo los ' + texto(String(e.DIA || 'días de su liga').toLowerCase()) + ', mientras dure su liga.') +
-          campo('Motivo (opcional)', inp('f-np-motivo', '', 'text', ' maxlength="140" autocomplete="off"'), 'Lo ven la socia y el gestor, no las rivales.') +
+          campo('Motivo (opcional)', inp('f-np-motivo', '', 'text', ' maxlength="140" autocomplete="off"'), 'Lo ven los socios y el gestor, no las rivales.') +
           '<p class="aj5-nota">Antes de que salga el calendario, los 2 primeros no gastan la carta: el calendario no les pone partido. Después, es un aplazamiento.</p>', 'Guardar el día', function () {
             var f = val('f-np-dia');
             if (!f) throw new Error('Elige el día.');
@@ -1278,7 +1281,7 @@
           (cami || viejas.length ? ap('Camiseta', '', (cami || '') + viejas.map(function (x) {
             return '<div class="aj5-per aj5-baja"><span>' + texto(camisetaTxt(x)) + '<small>' + texto('De ' + (x.EQUIPO || 'su equipo de antes')) + '</small></span><span class="aj5-fin">' + pill('A recuperar', 'pr') + '</span></div>';
           }).join('')) : '') +
-          ap('Datos', 'solo socias', dl([
+          ap('Datos', 'solo socios', dl([
             ['Nacimiento', j.FECHA_NACIMIENTO ? texto(fecha(j.FECHA_NACIMIENTO) + (ed != null ? ', ' + ed + ' años' : '')) : ''],
             [texto(j.TIPO_DOCUMENTO || 'Documento'), j.NUM_DOCUMENTO ? '<button type="button" class="eq5-doc" data-doc>' + texto(S.verDoc ? j.NUM_DOCUMENTO : tapar(j.NUM_DOCUMENTO)) + '</button>' : ''],
             ['Teléfono', wa(j.TELEFONO)], ['Correo', texto(j.EMAIL || '')],
@@ -1435,7 +1438,7 @@
           var venc = senalP.VENCE && senalP.VENCE < h;
           html += '<div class="aj5-toca eq5-aviso"><span><b>Falta la señal: ' + euros(senalP.IMPORTE) + '</b>' +
             texto((venc ? 'Venció el ' : 'Vence el ') + fecha(senalP.VENCE, true) + '. La plaza no se pierde sola: decidís vosotras.' +
-              (e.RECORDATORIO_SENAL ? ' Recordada el ' + fecha(e.RECORDATORIO_SENAL, true) + '.' : '') + (e.AVISO_SENAL ? ' Aviso a ' + (e.RESPONSABLE || 'las socias') + ' el ' + fecha(e.AVISO_SENAL, true) + '.' : '')) + '</span>' +
+              (e.RECORDATORIO_SENAL ? ' Recordada el ' + fecha(e.RECORDATORIO_SENAL, true) + '.' : '') + (e.AVISO_SENAL ? ' Aviso a ' + (e.RESPONSABLE || 'los socios') + ' el ' + fecha(e.AVISO_SENAL, true) + '.' : '')) + '</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn' + (venc ? ' u-btn-accion' : '') + '" data-mensaje="senal" data-ie="' + texto(id) + '">Recordar la señal</button>' +
             '<button type="button" class="u-btn u-btn-texto" data-sin-senal="' + texto(id) + '">Confirmar sin señal</button></div></div>';
         }
@@ -1495,7 +1498,16 @@
         if (alAbrir) alAbrir();
         var b = vent.querySelector('h2'); if (b) { b.setAttribute('tabindex', '-1'); b.focus(); }
       }
-      function cerrar() { velo.classList.remove('abierto'); vent.innerHTML = ''; }
+      function cerrar() { velo.classList.remove('abierto'); vent.innerHTML = ''; if (deFuera) setTimeout(volverFuera, 0); }
+      /** T1249 · Cerrada la ventana que se pidió desde otra sección, atrás a ella (si no se ha abierto otra detrás). */
+      function volverFuera() { if (deFuera && ctx.abierta() && !velo.classList.contains('abierto')) { deFuera = false; ctx.volver(); } }
+      function abrirDeFuera() {
+        if (!abrirV) return;
+        var que = abrirV; abrirV = '';
+        if (!SOCIO || !ctx.desde) { if (ctx.quitarFondo) ctx.quitarFondo(); return; }
+        deFuera = true;
+        (que === 'senal' ? verMensaje(abrirIe, 'senal') : formApuntar(abrirIe)).then(volverFuera, volverFuera);
+      }
       function campo(et, html, ayuda) { return '<label class="u-campo"><span class="u-etiqueta">' + et + '</span>' + html + (ayuda ? '<small class="aj5-ayuda">' + ayuda + '</small>' : '') + '</label>'; }
       function inp(id, v, tipo, extra) { return '<input id="' + id + '" type="' + (tipo || 'text') + '" value="' + texto(v == null ? '' : v) + '"' + (extra || '') + '>'; }
       function sel(id, ops, v, vac) { return '<select id="' + id + '">' + opciones(ops, v, vac) + '</select>'; }
@@ -1641,7 +1653,7 @@
           '<div class="aj5-dos">' + campo('Correo', inp('f-mail', j.EMAIL, 'email')) +
             ('INSTAGRAM' in j ? campo('Instagram', '<span class="eq5-arroba"><span aria-hidden="true">@</span>' + inp('f-ig', j.INSTAGRAM, 'text', ' autocomplete="off" autocapitalize="none" spellcheck="false"') + '</span>',
               'El usuario, o pega el enlace de su perfil. Vacío, si no tiene.') : '') + '</div>' +
-          campo('Notas internas', '<textarea id="f-notas" rows="3">' + texto(j.NOTAS || '') + '</textarea>', 'Solo las ven las socias.'), 'Guardar la corrección', function () {
+          campo('Notas internas', '<textarea id="f-notas" rows="3">' + texto(j.NOTAS || '') + '</textarea>', 'Solo las ven los socios.'), 'Guardar la corrección', function () {
             var d = { fecha_nacimiento: val('f-nac') || null, idioma: val('f-idioma'), tipo_documento: val('f-tdoc') || null,
               num_documento: val('f-ndoc'), email: val('f-mail'), notas: val('f-notas') };
             if (partes) {
@@ -2058,7 +2070,7 @@
       }
       /** Apuntar cobro (casos 9, 31 y 37): desde la ficha del equipo o con el «+» de Cobros. Lo que cubre sale solo, como lo reparte la base. */
       function formApuntar(ie) {
-        cargarCobros().then(function () {
+        return cargarCobros().then(function () {
           if (!M.cobListo) { if (cobrosFallo) ctx.aviso('No se han podido traer los cobros. ' + cobrosFallo); return; }
           var h = hoy();
           var eqs = M.equipos.filter(function (e) { return M.cobEq[e.ID]; }).sort(function (a, b) { return nombreOrden(a.NOMBRE, b.NOMBRE); });
@@ -2296,7 +2308,7 @@
       }
       /** El mensaje a la capitana, escrito por la base: por WhatsApp, por correo o copiado. */
       function verMensaje(ie, tipo) {
-        ctx.llamar('cobros_mensaje', [{ ie: ie, tipo: tipo }]).then(function (m) {
+        return ctx.llamar('cobros_mensaje', [{ ie: ie, tipo: tipo }]).then(function (m) {
           m = m || {};
           var e = M.cobEq[ie] || M.ixEq[ie] || {};
           var wa2 = whatsapp(m.telefono, m.texto);
@@ -2376,7 +2388,11 @@
       /* ---------- eventos ---------- */
 
       /** T0959 · «Ver su área». T1199 · Es la página de su equipo en Competiciones, solo para mirar; «Volver» trae aquí. */
-      function verArea(id) { location.href = window.DIRECCIONES.mirar(id, 'equipos'); }
+      function verArea(id) {
+        // T1250 · El teclado se cierra antes de salir: en la app instalada, la otra web se abre encima y no tiene que heredar su hueco.
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        location.href = window.DIRECCIONES.mirar(id, 'equipos');
+      }
 
       el.addEventListener('click', function (ev) {
         var t = ev.target, b;
@@ -2510,7 +2526,7 @@
         if (id !== 'eq-busca' && id !== 'eq-fotoq') return;
         if (id === 'eq-busca') S.busca = ev.target.value; else S.fotoQ = ev.target.value;
         var pos = ev.target.selectionStart; pintar();
-        var b = $(id); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} }
+        var b = $(id); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) { /* ese campo no lo admite: solo es comodidad */ } }
       });
       el.addEventListener('change', function (ev) {
         if (ev.target.id === 'eq-temp') { S.temp = ev.target.value; S.sel = ''; PARTIDOS = null; pintar(); }
@@ -2518,7 +2534,7 @@
       });
 
       ctx.alCambiar(function (t) { if ((TABLAS.indexOf(t) >= 0 || DE_COBROS.indexOf(t) >= 0) && !velo.classList.contains('abierto')) pintar(); });
-      T.leer(TABLAS).then(pintar, function (er) { cuerpo.innerHTML = vacio('No se han podido traer los equipos', limpio(er)); });
+      T.leer(TABLAS).then(function () { pintar(); abrirDeFuera(); }, function (er) { if (abrirV && ctx.quitarFondo) ctx.quitarFondo(); cuerpo.innerHTML = vacio('No se han podido traer los equipos', limpio(er)); });
     }
   });
 })();
